@@ -4,159 +4,243 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nido Stunden</title>
+<meta name="nido-version" content="1.4 · 03.12.2026">
 <script>
 /* Adresse der Datenschnittstelle (Google Apps Script, Web-App „Nido Stunden“).
    Die Seite ruft sie ohne Google-Anmeldung auf, deshalb stört ein Mehrfach-Login im Browser nicht.
    Bei einer neuen Bereitstellung mit neuem Link nur diese Zeile ändern. */
 var NIDO_API_URL = 'https://script.google.com/macros/s/AKfycbzGpeF1XrGgQCvINKWmCJKRaPY0aZ5izCV0uLQg12rKbJQlNvKjFEJrQZhBUD4iLWOV/exec';
 </script>
+<script>
+/* Bilder (Logo, Raumfoto) liegen im Ordner img/ neben dieser Datei (GitHub Pages).
+   Liefert Apps Script die Seite aus (Notlösung), gibt es dort keine Dateien: dann von der gehosteten Seite laden.
+   Fehlt ein Bild trotzdem, wird es ausgeblendet (Logo: Schriftzug statt Bild). */
+var BILD_BASIS = (location.protocol === 'file:' ||
+  /(^|\.)(stunden\.nido-workspace\.de|github\.io|localhost)$|^(127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname))
+  ? '' : 'https://stunden.nido-workspace.de/';
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500&display=swap">
 <style>
-/* Nido-Farben und Schrift wie in Nido Revenue (werkzeuge/nido-revenue/index.html) */
+/* Version 1.4: Nido-Look nach Stevens Entwurf (design-entwurf-1.4.html), Farben aus Website und Logo */
 :root{
-  --bg:#F3F4F8; --s0:#FFFFFF; --s1:#F8F9FC; --s2:#ECEEF5; --bd:#DDE1EC; --bdl:#848DA3;
-  --ink:#151A2D; --ink2:#414A61; --ink3:#5B647A;
-  --acc:#26337A; --accb:#EBEDF8; --accl:#BFC6E6;
-  --green:#0A6847; --greenb:#E3F3EC; --amber:#9A5000; --amberb:#FCEFD9; --red:#AE2219; --redb:#FBE9E7;
-  --r:12px; --rs:8px; --sh:0 1px 2px rgba(21,26,45,.05);
-  --font:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --sand:#EFEAE4; --sand2:#E6DED3; --papier:#FFFDFA; --linie:#E2D9CE; --feldrand:#9C8E7C;
+  --tinte:#1E1810; --tinte2:#5E574E; --braun:#6B3A15; --braunhell:#F4E9DF;
+  --green:#55704F; --greenhell:#EEF2EC; --black:#26231F; --blackhell:#ECE9E4;
+  --fehler:#A3261B; --fehlerhell:#FBEAE7; --erfolg:#2F6446; --erfolghell:#E6F0E8; --hinweis:#855000; --hinweishell:#FBF0DC;
+  --r-feld:10px; --r-karte:16px; --r-pille:999px;
+  --schatten:0 1px 2px rgba(30,24,16,.04),0 10px 24px -14px rgba(30,24,16,.18);
+  --font:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
   --tap:48px;
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:var(--font);font-size:15px;line-height:1.45;background:var(--bg);color:var(--ink);
-  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.45;background:var(--sand);color:var(--tinte);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:hidden;
   padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.wrap{max-width:520px;margin:0 auto;padding:0 16px 120px}
+.wrap{position:relative;max-width:520px;margin:0 auto;padding:0 16px 140px}
+/* Ornament: dünner Kreis wie im runden Nido-Logo */
+.wrap::before{content:"";position:absolute;top:-120px;right:-110px;width:280px;height:280px;border-radius:50%;
+  border:1px solid rgba(107,58,21,.16);pointer-events:none}
 
-.vorschau{background:var(--amberb);color:var(--amber);font-size:13px;font-weight:600;text-align:center;padding:8px 16px}
-.kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 16px}
-.marke{font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ink3)}
-h1{font-size:22px;line-height:1.2;margin:2px 0 0;font-weight:700}
-h1 .team{white-space:nowrap}
-h2{font-size:18px;margin:0 0 12px;font-weight:700}
-.wer{min-height:var(--tap);padding:0 14px;border:1px solid var(--bd);border-radius:999px;background:var(--s0);
-  font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer;max-width:55%}
-.wer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wer small{font-weight:500;color:var(--acc)}
+.vorschau{background:var(--hinweishell);color:var(--hinweis);font-size:13px;font-weight:500;text-align:center;padding:8px 16px}
+.kopf{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 8px;min-height:68px}
+.logo{display:block;height:24px;width:auto}
+.marke{font-size:12px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--braun)}
+.wer{min-height:44px;padding:0 6px 0 4px;border:1px solid var(--linie);border-radius:var(--r-pille);background:var(--papier);
+  display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer;max-width:60%}
+.wer span#wer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wer .mono{width:32px;height:32px;font-size:15px}
+.wer small{font-size:13px;font-weight:400;color:var(--braun);padding-right:8px}
 
-.karte{background:var(--s0);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.klein{font-size:13px;color:var(--ink3);margin:0}
+.titel{position:relative;padding:16px 0 20px}
+.oben{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--braun);margin:0 0 6px}
+h1{font-size:30px;line-height:1.15;font-weight:300;margin:0;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:400;margin:0 0 8px}
+
+/* Monogramm im Ring, Motiv des runden Logos */
+.mono{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--braun);color:var(--braun);font-weight:300;font-size:20px;background:var(--papier)}
+
+.karte{position:relative;background:var(--papier);border:1px solid var(--linie);border-radius:var(--r-karte);box-shadow:var(--schatten);padding:20px 16px;margin-bottom:12px}
+.klein{font-size:14px;color:var(--tinte2);margin:0}
+.mt8{margin-top:8px}
+
+/* Laden: Platzhalter statt leerer Karte */
+.platz{height:14px;border-radius:7px;margin-bottom:12px;background:linear-gradient(90deg,var(--sand2) 0,#F3EEE8 50%,var(--sand2) 100%);
+  background-size:200% 100%;animation:schimmer 1.4s linear infinite}
+.platz.kurz{width:60%}
+#laden:has(button) .platz{display:none}
+@keyframes schimmer{to{background-position:-200% 0}}
 
 /* Alter Entwurf und laufender Block */
-.alt{background:var(--amberb);border-color:#F3D19B}
-.alt p{margin:0 0 12px;font-weight:600;color:var(--amber)}
-.lauf{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--acc);color:#fff;
-  border-radius:var(--r);padding:10px 10px 10px 16px;margin-bottom:12px}
-.lauf b{font-size:15px}
-.lauf .klein{color:#D5DAF0}
-.lauf button{min-height:44px;padding:0 16px;border:0;border-radius:var(--rs);background:#fff;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap}
+.alt{background:var(--hinweishell);border-color:#EED7AE}
+.alt p{margin:0 0 12px;font-weight:500;color:var(--hinweis)}
+.lauf{display:flex;align-items:center;gap:12px;background:var(--tinte);color:var(--sand);border-radius:var(--r-karte);padding:12px 12px 12px 16px;margin-bottom:16px}
+.lauf .puls{flex:none;width:10px;height:10px;border-radius:50%;background:#E9C9A8;animation:puls 2s ease-out infinite}
+.lauf > div{flex:1;min-width:0}
+.lauf b{display:block;font-size:16px;font-weight:500}
+.lauf .klein{font-size:13px;color:#C9BBA9}
+.lauf button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pille);background:var(--sand);color:var(--tinte);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+@keyframes puls{0%{box-shadow:0 0 0 0 rgba(233,201,168,.6)}70%{box-shadow:0 0 0 10px rgba(233,201,168,0)}100%{box-shadow:0 0 0 0 rgba(233,201,168,0)}}
 .merken{width:100%;margin-bottom:12px}
 
-/* Art: Welcoming | Organisation */
-.segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--s2);border-radius:var(--r);padding:4px;margin-bottom:12px}
-.segment button{min-height:var(--tap);border:0;border-radius:var(--rs);background:transparent;font-weight:600;color:var(--ink2);cursor:pointer}
-.segment button[aria-checked="true"]{background:var(--s0);color:var(--acc);box-shadow:0 1px 3px rgba(21,26,45,.12)}
+/* Umschalter Welcoming | Organisation */
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--sand2);border-radius:var(--r-pille);margin-bottom:16px}
+.segment button{min-height:44px;border:0;border-radius:var(--r-pille);background:transparent;font-size:15px;font-weight:400;color:var(--tinte2);cursor:pointer;
+  transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
+.segment button[aria-checked="true"]{background:var(--papier);color:var(--braun);font-weight:500;box-shadow:0 1px 3px rgba(30,24,16,.14)}
 
-.feld{margin:0 0 20px;border:0;padding:0;min-width:0}
+/* Felder */
+.feld{margin:0 0 24px;border:0;padding:0;min-width:0}
 .feld:last-child{margin-bottom:0}
 #datum-feld{margin-bottom:0}
-#event-felder{margin-top:20px}
-label.titel,legend.titel{display:block;font-size:14px;font-weight:700;margin-bottom:8px;padding:0}
-.titel .opt{font-weight:500;color:var(--ink3)}
-.hilfe{font-size:13px;color:var(--ink3);margin:-4px 0 8px}
-.unter{font-size:13px;color:var(--ink3);margin:6px 0 0}
+#event-felder{margin-top:24px}
+label.titel,legend.titel{display:block;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tinte2);margin:0 0 8px;padding:0}
+/* Lange Fragen nicht in Großbuchstaben */
+label.frage,legend.frage{display:block;font-size:16px;font-weight:500;line-height:1.35;color:var(--tinte);letter-spacing:0;text-transform:none;margin:0 0 10px;padding:0}
+.opt{font-weight:400;color:var(--tinte2);font-size:14px}
+.hilfe{font-size:14px;color:var(--tinte2);margin:-4px 0 10px}
+.unter{font-size:13px;color:var(--tinte2);margin:6px 0 0}
 input[type=date],input[type=time],input[type=text],select,textarea{
-  width:100%;min-height:var(--tap);border:1px solid var(--bdl);border-radius:var(--rs);background-color:var(--s0);
-  padding:10px 12px;font-size:16px;appearance:none;-webkit-appearance:none}
-select{background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
-  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
-textarea{min-height:88px;resize:vertical}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.mt8{margin-top:8px}
+  width:100%;min-height:52px;border:1px solid var(--feldrand);border-radius:var(--r-feld);background-color:var(--papier);
+  padding:12px 14px;font-size:17px;appearance:none;-webkit-appearance:none}
+input::placeholder,textarea::placeholder{color:#857869}
+input[type=date]{display:flex;align-items:center}
+select{background-image:none;padding-right:40px}
+.auswahl{position:relative}
+.auswahl::after{content:"";position:absolute;right:18px;top:26px;width:8px;height:8px;margin-top:-6px;
+  border-right:1.5px solid var(--braun);border-bottom:1.5px solid var(--braun);transform:rotate(45deg);pointer-events:none}
+textarea{display:block;min-height:96px;resize:vertical;font-size:16px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--braun);outline-offset:2px}
 
 .reihe{display:flex;gap:8px;align-items:stretch}
 .reihe input{flex:1;min-width:0}
-.knopf2{min-height:var(--tap);padding:0 14px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--s1);
-  font-size:14px;font-weight:600;color:var(--acc);cursor:pointer;white-space:nowrap}
-.knopf2:active{background:var(--accb)}
+.knopf2{min-height:52px;padding:0 14px;border:1px solid var(--linie);border-radius:var(--r-feld);background:var(--sand);
+  font-size:15px;font-weight:400;color:var(--tinte);cursor:pointer;white-space:nowrap}
+.knopf2[aria-pressed="true"]{border-color:var(--braun);background:var(--braunhell);color:var(--braun);font-weight:500}
+.knopf2:active{background:var(--sand2)}
 
-/* Raum-Kacheln */
+/* Raum-Kacheln: Farbe zeigt den Raum, Name und Haken sagen es auch */
 .kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kachel{min-height:64px;border:1px solid var(--bdl);border-radius:var(--rs);background:var(--s0);cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center}
-.kachel b{font-size:15px}
-.kachel small{font-size:12px;color:var(--ink3)}
-.kachel[aria-checked="true"]{border:2px solid var(--acc);background:var(--accb);color:var(--acc)}
-.kachel[aria-checked="true"] b::before{content:"✓ "}
-.kachel[aria-checked="true"] small{color:var(--acc)}
+.kachel{position:relative;min-height:92px;border:1px solid var(--linie);border-radius:12px;background:var(--papier);cursor:pointer;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:12px;text-align:left;
+  transition:border-color .18s ease,background-color .18s ease,transform .12s ease}
+.kachel:active{transform:scale(.98)}
+.kachel .punkt{width:18px;height:18px;border-radius:50%;margin-bottom:10px;background:var(--braun)}
+.kachel b{font-size:16px;font-weight:500}
+.kachel small{font-size:13px;line-height:1.25;color:var(--tinte2)}
+.k-green .punkt{background:var(--green)}
+.k-black .punkt{background:var(--black)}
+.k-beide .punkt{background:linear-gradient(90deg,var(--green) 50%,var(--black) 50%)}
+.kachel[aria-checked="true"]{border-width:2px;padding:11px;border-color:var(--braun);background:var(--braunhell)}
+.k-green[aria-checked="true"]{border-color:var(--green);background:var(--greenhell)}
+.k-black[aria-checked="true"]{border-color:var(--black);background:var(--blackhell)}
+.kachel[aria-checked="true"]::after{content:"";position:absolute;top:11px;right:11px;width:22px;height:22px;border-radius:50%;
+  background:var(--braun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.k-green[aria-checked="true"]::after{background-color:var(--green)}
+.k-black[aria-checked="true"]::after{background-color:var(--tinte)}
 
 /* Tätigkeiten */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:0 14px;border:1px solid var(--bdl);border-radius:999px;background:var(--s0);cursor:pointer;font-size:14px;font-weight:500}
-.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--linie);border-radius:var(--r-pille);background:var(--sand);cursor:pointer;font-size:15px;font-weight:400}
+.chip[aria-pressed="true"]{border-color:var(--braun);background:var(--braunhell);color:var(--braun);font-weight:500}
 .chip[aria-pressed="true"]::before{content:"✓ "}
 
 /* Zeiten */
 .zeiten{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.zeit label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
-.zeit .reihe{flex-direction:column;gap:6px}
-.dauer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;background:var(--s1);border:1px solid var(--bd);
-  border-radius:var(--rs);padding:12px 14px;margin-top:12px}
-.dauer span{font-size:14px;color:var(--ink2)}
-.dauer b{font-size:20px;text-align:right}
-.dauer b.leise{font-size:14px;color:var(--amber)}
-.hinweis{font-size:13px;border-radius:var(--rs);padding:10px 12px;margin:8px 0 0}
-.hinweis.warn{background:var(--amberb);color:var(--amber)}
-.hinweis.info{background:var(--accb);color:var(--acc)}
-.haken{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
-.haken input{width:22px;height:22px;accent-color:var(--acc)}
+.zeitfeld{border:1px solid var(--feldrand);border-radius:12px;background:var(--papier);padding:10px 12px 8px}
+.zeitfeld label{display:block;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tinte2);margin:0 0 2px}
+.zeitfeld input[type=time]{border:0;border-radius:6px;padding:0;min-height:40px;font-size:28px;font-weight:300;letter-spacing:.01em;background:transparent}
+.zeitfeld:has(input.falsch){border-color:var(--fehler);background-color:var(--fehlerhell)}
+.zeitfeld input.falsch{background-color:transparent}
+.jetzt{margin-top:8px;width:100%;min-height:44px;border:0;border-radius:var(--r-pille);background:var(--braunhell);color:var(--braun);
+  font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.jetzt svg{width:16px;height:16px}
+.dauer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--linie)}
+.dauer span{font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tinte2)}
+.dauer b{font-size:24px;font-weight:300;text-align:right}
+.dauer b.leise{font-size:14px;font-weight:500;color:var(--hinweis)}
+.hinweis{font-size:14px;border-radius:var(--r-feld);padding:10px 12px;margin:12px 0 0}
+.hinweis.warn{background:var(--hinweishell);color:var(--hinweis)}
+.haken{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.haken input{width:22px;height:22px;accent-color:var(--braun)}
 
-/* Fehler am Feld: nur Hintergrundfarbe, damit der Pfeil der Auswahl bleibt */
-input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-color:var(--redb)}
-.kachel.falsch{border-color:var(--red);background-color:var(--redb)}
-.feldfehler{font-size:13px;font-weight:600;color:var(--red);margin:6px 0 0}
-.zeit .feldfehler{margin:0}
-.meldung{border-radius:var(--rs);padding:12px 14px;font-size:14px;margin-bottom:12px}
-.meldung.fehler{background:var(--redb);color:var(--red);border:1px solid #F0B9B4}
+/* Fehler am Feld: Rand, Fläche, Symbol und Text, nie nur Farbe */
+input.falsch,select.falsch,textarea.falsch{border-color:var(--fehler);background-color:var(--fehlerhell)}
+.kachel.falsch{border-color:var(--fehler);background-color:var(--fehlerhell)}
+.feldfehler{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:500;color:var(--fehler);margin:8px 0 0}
+.feldfehler::before{content:"!";flex:none;width:18px;height:18px;border-radius:50%;background:var(--fehler);color:#fff;font-size:12px;font-weight:500;
+  display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+.meldung{border-radius:var(--r-feld);padding:12px 14px;font-size:15px;margin-bottom:12px}
+.meldung.fehler{background:var(--fehlerhell);color:var(--fehler);border:1px solid #EDBDB6}
 
 /* Speichern-Leiste unten */
-.fuss{position:fixed;left:0;right:0;bottom:0;background:rgba(243,244,248,.96);border-top:1px solid var(--bd);
-  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0))}
+.fuss{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0));
+  background:linear-gradient(to top,var(--sand) 70%,rgba(239,234,228,0))}
 .fuss .innen{max-width:520px;margin:0 auto}
-.haupt{width:100%;min-height:52px;border:0;border-radius:var(--rs);background:var(--acc);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
-.haupt:disabled{opacity:.6;cursor:default}
-.langsam{font-size:13px;color:var(--ink2);text-align:center;margin:8px 0 0}
-.zweit{width:100%;min-height:52px;border:1px solid var(--acc);border-radius:var(--rs);background:var(--s0);color:var(--acc);font-size:17px;font-weight:700;cursor:pointer}
+.haupt{width:100%;min-height:56px;border:0;border-radius:var(--r-pille);background:var(--braun);color:#fff;font-size:17px;font-weight:500;letter-spacing:.02em;cursor:pointer;
+  box-shadow:0 8px 20px -10px rgba(107,58,21,.7);transition:transform .12s ease,background-color .18s ease}
+.haupt:active{transform:scale(.985);background:#5A3011}
+.haupt:disabled{opacity:.65;cursor:default;transform:none}
+.langsam{font-size:13px;color:var(--tinte2);text-align:center;margin:8px 0 0}
+.zweit{width:100%;min-height:52px;border:1px solid var(--braun);border-radius:var(--r-pille);background:transparent;color:var(--braun);font-size:16px;font-weight:500;cursor:pointer}
 
-/* Namen */
+/* Personenwahl */
+.bild{position:relative;margin:4px 0 0;border-radius:var(--r-karte);overflow:hidden;aspect-ratio:16/10;background:var(--sand2)}
+.bild img{width:100%;height:100%;object-fit:cover;display:block}
 .namen{display:grid;gap:8px}
-.namen button{min-height:56px;border:1px solid var(--bdl);border-radius:var(--rs);background:var(--s0);font-size:17px;font-weight:600;text-align:left;padding:0 16px;cursor:pointer}
-.namen button[aria-current="true"]{border:2px solid var(--acc);background:var(--accb);color:var(--acc)}
-.namen button[aria-current="true"]::before{content:"✓ "}
-.namen button:active{background:var(--accb)}
+.namen button{display:flex;align-items:center;gap:14px;min-height:68px;padding:0 16px 0 12px;border:1px solid var(--linie);border-radius:var(--r-karte);
+  background:var(--papier);box-shadow:var(--schatten);font-size:19px;font-weight:400;text-align:left;cursor:pointer;width:100%}
+.namen button:active{background:var(--braunhell)}
+.namen button[aria-current="true"]{border:2px solid var(--braun);padding:0 15px 0 11px;background:var(--braunhell);color:var(--braun)}
+.namen .pfeil{margin-left:auto;width:9px;height:9px;border-right:1.5px solid var(--braun);border-top:1.5px solid var(--braun);transform:rotate(45deg)}
+.leise{font-size:14px;color:var(--tinte2);margin:12px 0 0}
+#wer-zurueck{width:100%;margin-top:12px}
 
-/* Gespeichert */
-.ok{border-color:#A9D8C2;background:var(--greenb)}
-.ok h2{color:var(--green)}
-.ok dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 16px;font-size:15px}
-.ok dt{color:var(--ink3)}
-.ok dd{margin:0;font-weight:600}
+/* PIN */
+input.pin{font-size:32px;font-weight:300;letter-spacing:.5em;text-align:center;padding-left:calc(14px + .5em);-webkit-text-security:disc}
+#pin-ok{margin-top:4px}
+.link{display:block;margin:12px auto 0;min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--braun);font-size:16px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Bestätigung */
+.danke{text-align:center;padding:40px 8px 8px}
+.ring{width:96px;height:96px;margin:0 auto 24px;display:block}
+.ring circle{fill:none;stroke:var(--braun);stroke-width:1.2}
+.ring path{fill:none;stroke:var(--braun);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:0;animation:haken .5s ease-out}
+@keyframes haken{from{stroke-dashoffset:50}}
+.danke h1{font-size:34px;margin:0 0 8px}
+.danke p{margin:0;color:var(--tinte2);font-size:16px}
+.beleg{margin:28px 0 16px;padding:4px 16px}
+.beleg dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:0}
+.beleg dt,.beleg dd{padding:12px 0;border-top:1px solid var(--linie);margin:0}
+.beleg dt:first-of-type,.beleg dd:first-of-type{border-top:0}
+.beleg dt{font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tinte2)}
+.beleg dd{text-align:right;font-weight:400;overflow-wrap:anywhere;padding-left:16px}
+.beleg dd.gross{font-size:22px;font-weight:300}
 
 /* Verlauf */
-.verlauf h2{margin-bottom:2px}
+#verlauf{margin-top:16px}
 .verlauf ul{list-style:none;margin:8px 0 0;padding:0}
-.verlauf li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--s2);font-size:14px}
+.verlauf li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--linie);font-size:15px}
 .verlauf li:first-child{border-top:0}
-.verlauf .was{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
-.verlauf .wann{font-weight:600;color:var(--ink)}
-.verlauf .std{font-weight:700;white-space:nowrap}
-.summe{display:flex;justify-content:space-between;font-weight:700;margin-top:12px}
+.verlauf .was{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinte2);font-size:14px}
+.verlauf .wann{font-weight:500;color:var(--tinte)}
+.verlauf .std{font-weight:500;white-space:nowrap}
+.summe{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--tinte2);margin-top:12px;padding-top:12px;border-top:1px dashed var(--linie)}
+.summe #verlauf-summe{color:var(--tinte);font-weight:500}
 
+.einblenden{animation:einblenden .28s ease-out backwards}
+@keyframes einblenden{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Formular nur einblenden, nicht verschieben: ein transform am Formular würde die feste Speichern-Leiste
+   an das Formularende statt an den Bildschirmrand binden (Steven, Abnahme 03.12.2026) */
+#formular.einblenden{animation-name:einblenden-ruhig}
+@keyframes einblenden-ruhig{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ring path{stroke-dashoffset:0}}
 @media (min-width:600px){ .kopf{padding-top:32px} }
 </style>
 </head>
@@ -166,13 +250,21 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 <div class="wrap">
   <header class="kopf">
     <div>
-      <div class="marke">Nido Workspace</div>
-      <h1>Stunden erfassen <span class="team">· Team Welcoming</span></h1>
+      <img class="logo" id="logo" data-bild="img/logo.png" alt="Nido Workspace" width="120" height="24">
+      <div class="marke" id="logo-text" hidden>Nido Workspace</div>
     </div>
-    <button type="button" id="wer-knopf" class="wer" hidden aria-label="Person wechseln"><span id="wer-name"></span><small>ändern</small></button>
+    <button type="button" id="wer-knopf" class="wer" hidden aria-label="Person wechseln"><span class="mono" id="wer-mono" aria-hidden="true"></span><span id="wer-name"></span><small>ändern</small></button>
   </header>
 
-  <section id="laden" class="karte"><p class="klein" id="laden-text">Einen Moment …</p></section>
+  <div class="titel" id="titel">
+    <p class="oben">Team Welcoming</p>
+    <h1>Stunden erfassen</h1>
+  </div>
+
+  <section id="laden" class="karte">
+    <div class="platz" aria-hidden="true"></div><div class="platz kurz" aria-hidden="true"></div>
+    <p class="klein" id="laden-text">Einen Moment …</p>
+  </section>
 
   <section id="code-karte" class="karte" hidden>
     <h2>Team-Code</h2>
@@ -184,14 +276,32 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     <p class="hinweis warn" id="code-falsch" hidden>Der Code stimmt nicht.</p>
   </section>
 
-  <section id="wer-karte" class="karte" hidden>
-    <h2>Wer bist du?</h2>
-    <p class="klein">Dein Name bleibt auf diesem Handy gespeichert.</p>
-    <div class="namen mt8" id="namen"></div>
-    <button type="button" id="wer-zurueck" class="knopf2 mt8" style="width:100%" hidden>Zurück</button>
+  <section id="wer-karte" class="einblenden" hidden>
+    <div class="bild" id="bild"><img id="raumbild" data-bild="img/raum.jpg" alt="" width="600" height="500"></div>
+    <div class="titel">
+      <h1 id="wer-titel">Team Welcoming</h1>
+    </div>
+    <div class="namen" id="namen"></div>
+    <button type="button" id="wer-zurueck" class="zweit" hidden>Zurück</button>
+    <p class="leise">Dieses Handy merkt sich deinen Namen.</p>
   </section>
 
-  <form id="formular" novalidate hidden>
+  <section id="pin-karte" class="einblenden" hidden>
+    <div class="titel">
+      <p class="oben">Team Welcoming</p>
+      <h1 id="pin-titel">Hallo.</h1>
+    </div>
+    <div class="karte">
+      <label class="titel" for="pin-eingabe">Deine PIN</label>
+      <input type="text" id="pin-eingabe" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <p class="feldfehler" id="f-pin" role="alert" hidden></p>
+      <p class="klein mt8">Du gibst sie auf diesem Handy nur einmal ein. Die PIN bekommst du von Daniel.</p>
+    </div>
+    <button type="button" id="pin-ok" class="haupt">Weiter</button>
+    <button type="button" id="pin-zurueck" class="link">Zurück</button>
+  </section>
+
+  <form id="formular" class="einblenden" novalidate hidden>
     <section id="alt-karte" class="karte alt" hidden>
       <p id="alt-text"></p>
       <div class="reihe">
@@ -200,7 +310,8 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       </div>
     </section>
 
-    <div id="lauf" class="lauf" hidden>
+    <div id="lauf" class="lauf" role="status" hidden>
+      <span class="puls" aria-hidden="true"></span>
       <div><b id="lauf-text"></b><p class="klein" id="lauf-unter">Du kannst die Seite schließen.</p></div>
       <button type="button" id="lauf-ende">Jetzt beenden</button>
     </div>
@@ -216,8 +327,8 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
         <label class="titel" for="datum">Datum</label>
         <div class="reihe">
           <input type="date" id="datum" required>
-          <button type="button" class="knopf2" data-tag="0">Heute</button>
-          <button type="button" class="knopf2" data-tag="-1">Gestern</button>
+          <button type="button" class="knopf2" data-tag="0" aria-pressed="false">Heute</button>
+          <button type="button" class="knopf2" data-tag="-1" aria-pressed="false">Gestern</button>
         </div>
         <p class="unter" id="datum-hilfe" hidden>Datum = Tag, an dem du angefangen hast.</p>
         <p class="feldfehler" id="f-datum" hidden></p>
@@ -226,7 +337,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       <div id="event-felder">
         <div class="feld">
           <label class="titel" for="kunde">Kunde</label>
-          <select id="kunde"></select>
+          <div class="auswahl"><select id="kunde"></select></div>
           <input type="text" id="kunde-neu" class="mt8" placeholder="Name des Kunden" autocomplete="off" hidden aria-label="Name des Kunden">
           <p class="feldfehler" id="f-kunde" hidden></p>
         </div>
@@ -241,20 +352,14 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     <div class="karte" id="zeit-karte">
       <div class="zeiten">
         <div class="zeit">
-          <label for="von">Von</label>
-          <div class="reihe">
-            <input type="time" id="von" step="60" required>
-            <p class="feldfehler" id="f-von" hidden></p>
-            <button type="button" class="knopf2" data-jetzt="von">Jetzt</button>
-          </div>
+          <div class="zeitfeld"><label for="von">Von</label><input type="time" id="von" step="60" required></div>
+          <button type="button" class="jetzt" data-jetzt="von"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Jetzt</button>
+          <p class="feldfehler" id="f-von" hidden></p>
         </div>
         <div class="zeit">
-          <label for="bis">Bis</label>
-          <div class="reihe">
-            <input type="time" id="bis" step="60" required>
-            <p class="feldfehler" id="f-bis" hidden></p>
-            <button type="button" class="knopf2" data-jetzt="bis">Jetzt</button>
-          </div>
+          <div class="zeitfeld"><label for="bis">Bis</label><input type="time" id="bis" step="60" required></div>
+          <button type="button" class="jetzt" data-jetzt="bis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Jetzt</button>
+          <p class="feldfehler" id="f-bis" hidden></p>
         </div>
       </div>
       <div class="dauer" aria-live="polite"><span>Dauer</span><b id="dauer">–</b></div>
@@ -267,7 +372,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
     <div class="karte" id="taet-karte">
       <fieldset class="feld" id="taet-feld">
-        <legend class="titel" id="taet-titel">Was hast du gemacht?</legend>
+        <legend class="frage" id="taet-titel">Was hast du gemacht?</legend>
         <p class="hilfe" id="taet-hilfe"></p>
         <div class="chips" id="taetigkeiten"></div>
         <input type="text" id="taet-frei" class="mt8" placeholder="Anderes, kurz beschreiben" autocomplete="off" aria-label="Anderes, kurz beschreiben">
@@ -277,20 +382,24 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
     <div class="karte">
       <div class="feld">
-        <label class="titel" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(optional)</span></label>
-        <textarea id="notiz" rows="3"></textarea>
+        <label class="frage" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(optional)</span></label>
+        <textarea id="notiz" rows="3" placeholder="Zum Beispiel: Catering kam 20 Minuten später."></textarea>
       </div>
     </div>
 
     <div id="fehler" class="meldung fehler" role="alert" hidden></div>
 
-    <div class="fuss"><div class="innen"><button type="submit" id="speichern" class="haupt">Speichern</button>
+    <div class="fuss"><div class="innen"><button type="submit" id="speichern" class="haupt">Eintrag speichern</button>
       <p id="langsam" class="langsam" hidden>Kann ein paar Sekunden dauern, bitte Seite offen lassen.</p></div></div>
   </form>
 
-  <section id="fertig" class="karte ok" hidden aria-live="polite">
-    <h2>✓ Gespeichert</h2>
-    <dl id="fertig-daten"></dl>
+  <section id="fertig" class="einblenden" hidden aria-live="polite">
+    <div class="danke" role="status">
+      <svg class="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="46"/><path d="M33 49l10 10 20-22"/></svg>
+      <h1 id="danke-titel">Danke.</h1>
+      <p>Deine Zeit ist eingetragen.</p>
+    </div>
+    <div class="karte beleg"><dl id="fertig-daten"></dl></div>
     <button type="button" id="noch-einer" class="zweit">Noch einen Eintrag</button>
   </section>
 
@@ -320,16 +429,31 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   var gespeichert = [];
   function heute() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function min(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+  // PINs der Testpersonen, nur in der Vorschau (Reihenfolge wie die Namen unten; die letzte Person hat keine PIN)
+  var PINS = ['1111', '2222', '3333', ''], fehlversuche = {}, sperreBis = {};
+  function pinVon(name) { var l = attrappe.getStartDaten('nido').mitarbeiter; for (var i = 0; i < l.length; i++) if (l[i].name === name) return PINS[i]; return null; }
+  function pinCheck(name, pin) {
+    var soll = pinVon(name);
+    if (soll === null) return { ok: false, fehler: 'Diesen Namen kenne ich nicht. Bitte Seite neu laden.' };
+    if (!soll) return { ok: true };
+    if (sperreBis[name] > Date.now()) return { ok: false, gesperrt: true, fehler: 'Zu viele Versuche. Bitte in 15 Minuten nochmal oder Daniel fragen.' };
+    if (String(pin || '') === soll) { fehlversuche[name] = 0; return { ok: true }; }
+    fehlversuche[name] = (fehlversuche[name] || 0) + 1;
+    if (fehlversuche[name] >= 5) { sperreBis[name] = Date.now() + 15 * 60000; fehlversuche[name] = 0;
+      return { ok: false, gesperrt: true, fehler: 'Zu viele Versuche. Bitte in 15 Minuten nochmal oder Daniel fragen.' }; }
+    return { ok: false, fehler: 'Die PIN stimmt nicht.' };
+  }
   var attrappe = {
+    pinPruefen: function (a) { return pinCheck(a && a.name, a && a.pin); },
     getStartDaten: function (code) {
       if (/code/.test(q) && String(code || '').trim().toLowerCase() !== 'nido') return { codeNoetig: true, codeFalsch: !!code };
       return {
         version: 'Vorschau', heute: heute(), nachtragTage: 7, maxStunden: 14,
         mitarbeiter: [
-          { name: 'Testperson A', standort: 'DUS', org: true },
-          { name: 'Testperson B', standort: 'DUS', org: false },
-          { name: 'Testperson C', standort: 'DUS', org: false },
-          { name: 'Testperson Köln', standort: 'CGN', org: true }
+          { name: 'Testperson A', standort: 'DUS', org: true, pin: true },
+          { name: 'Testperson B', standort: 'DUS', org: false, pin: true },
+          { name: 'Testperson C', standort: 'DUS', org: false, pin: true },
+          { name: 'Testperson Köln', standort: 'CGN', org: true, pin: false }
         ],
         kunden: [
           { name: 'Testkunde Alpha GmbH', standort: 'DUS' },
@@ -350,6 +474,8 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     },
     speichern: function (e) {
       if (/netzfehler/.test(q)) throw new Error('NetworkError: Connection failure due to HTTP 0');
+      var pc = pinCheck(e.mitarbeiter, e.pin);
+      if (!pc.ok) return { ok: false, feld: 'pin', fehler: pc.gesperrt ? pc.fehler : 'Deine PIN stimmt nicht mehr. Bitte neu eingeben.' };
       if (gespeichert.some(function (x) { return x.id === e.id; })) return { ok: true, id: e.id, schonDa: true };
       var v = min(e.von), b = min(e.bis), ende = b <= v ? b + 1440 : b;
       var konflikt = gespeichert.filter(function (x) { return x.mitarbeiter === e.mitarbeiter && x.datum === e.datum && x.v < ende && v < x.e; })[0];
@@ -367,10 +493,20 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 (function () {
   'use strict';
   var K = { start: 'nido-stunden-start', person: 'nido-stunden-person', code: 'nido-stunden-code', entwurf: 'nido-stunden-entwurf',
-    alt: 'nido-stunden-alt', art: 'nido-stunden-art', verlauf: 'nido-stunden-verlauf' };
+    alt: 'nido-stunden-alt', art: 'nido-stunden-art', verlauf: 'nido-stunden-verlauf', pins: 'nido-stunden-pins' };
   var S = { daten: null, person: null, art: 'Welcoming', raum: '', taet: [], sendet: false, id: '', angefangen: 0, ansicht: '' };
   var $ = function (id) { return document.getElementById(id); };
   var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  // ---------- Bilder (1.4): fehlt eins, sieht die Seite trotzdem ordentlich aus
+  document.querySelectorAll('img[data-bild]').forEach(function (img) {
+    img.addEventListener('error', function () {
+      img.hidden = true;
+      if (img.id === 'logo') $('logo-text').hidden = false;
+      if (img.id === 'raumbild') $('bild').hidden = true;
+    });
+    img.src = BILD_BASIS + img.getAttribute('data-bild');
+  });
 
   // ---------- Speicher im Browser (darf fehlen, z. B. im privaten Fenster)
   function lesen(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -402,8 +538,9 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   // ---------- Ansichten
   function zeige(welche) {
     S.ansicht = welche;
-    ['laden', 'code-karte', 'wer-karte', 'formular', 'fertig'].forEach(function (id) { $(id).hidden = id !== welche; });
+    ['laden', 'code-karte', 'wer-karte', 'pin-karte', 'formular', 'fertig'].forEach(function (id) { $(id).hidden = id !== welche; });
     var mitPerson = !!(S.person && (welche === 'formular' || welche === 'fertig'));
+    $('titel').hidden = welche === 'wer-karte' || welche === 'pin-karte' || welche === 'fertig';
     $('wer-knopf').hidden = !mitPerson;
     $('verlauf').hidden = !mitPerson || !verlaufZeichnen();
     window.scrollTo(0, 0);
@@ -435,7 +572,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       } else {
         opt.method = 'POST';
         opt.headers = { 'Content-Type': 'text/plain;charset=utf-8' };   // kein CORS-Preflight
-        opt.body = JSON.stringify({ aktion: 'speichern', eintrag: arg });
+        opt.body = JSON.stringify(name === 'pinPruefen' ? { aktion: 'pin', name: arg.name, pin: arg.pin, code: arg.code } : { aktion: 'speichern', eintrag: arg });
         anfrage = fetch(NIDO_API_URL, opt);
       }
       anfrage
@@ -455,7 +592,8 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       withSuccessHandler: function (f) { ok = f; return o; },
       withFailureHandler: function (f) { fehler = f; return o; },
       getStartDaten: function (code) { api('getStartDaten', code).then(ok, fehler); },
-      speichern: function (e) { api('speichern', e).then(ok, fehler); }
+      speichern: function (e) { api('speichern', e).then(ok, fehler); },
+      pinPruefen: function (a) { api('pinPruefen', a).then(ok, fehler); }
     };
     return o;
   }
@@ -470,6 +608,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     S.daten = d;
     var gemerkt = lesen(K.person, '');
     S.person = d.mitarbeiter.filter(function (m) { return m.name === gemerkt; })[0] || null;
+    if (S.person && !pinDa(S.person)) S.person = null;
     if (S.person) formularZeigen(); else namenZeigen();
   }
   function listenNeu(d) {
@@ -477,6 +616,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     if (listen(alt) === listen(d)) return;
     var name = S.person && S.person.name;
     S.person = name ? d.mitarbeiter.filter(function (m) { return m.name === name; })[0] || null : null;
+    if (S.person && !pinDa(S.person)) { entwurfSichernFuer(name); S.person = null; }
     if (S.ansicht === 'formular' || S.ansicht === 'wer-karte' || S.ansicht === 'laden') {
       var y = window.scrollY;
       if (S.ansicht === 'formular' && S.person) { entwurfSichern(); formularZeigen(); window.scrollTo(0, y); }
@@ -518,21 +658,81 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   // ---------- Personenwahl
   function namenZeigen() {
     var box = $('namen'); box.innerHTML = '';
+    var orte = {}; S.daten.mitarbeiter.forEach(function (m) { orte[m.standort] = 1; });
+    var ort = Object.keys(orte).length === 1 ? ({ DUS: 'Düsseldorf', CGN: 'Köln' })[Object.keys(orte)[0]] : '';
+    $('wer-titel').textContent = 'Team Welcoming' + (ort ? ' ' + ort : '');
     S.daten.mitarbeiter.forEach(function (m) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = m.name;
+      var b = document.createElement('button'); b.type = 'button';
+      var mono = document.createElement('span'); mono.className = 'mono'; mono.setAttribute('aria-hidden', 'true'); mono.textContent = m.name.charAt(0).toUpperCase();
+      var nm = document.createElement('span'); nm.textContent = m.name;
+      var pf = document.createElement('span'); pf.className = 'pfeil'; pf.setAttribute('aria-hidden', 'true');
+      b.appendChild(mono); b.appendChild(nm); b.appendChild(pf);
       if (S.person && S.person.name === m.name) b.setAttribute('aria-current', 'true');
       b.onclick = function () {
-        var gleich = S.person && S.person.name === m.name;
-        S.person = m; schreiben(K.person, m.name);
-        if (gleich && S.daten.zurueckZu) { S.daten.zurueckZu = null; zeige('formular'); } else formularZeigen();
+        if (!pinDa(m)) { pinZeigen(m, ''); return; }   // fremde Person oder neues Handy: erst die PIN
+        personGewaehlt(m);
       };
       box.appendChild(b);
     });
     $('wer-zurueck').hidden = !S.person;
-    S.daten.zurueckZu = S.ansicht === 'formular' ? 'formular' : (S.ansicht === 'fertig' ? 'fertig' : null);
+    if (S.ansicht !== 'pin-karte') {
+      S.zurueckAnsicht = S.ansicht === 'formular' ? 'formular' : (S.ansicht === 'fertig' ? 'fertig' : null);
+    }
+    S.daten.zurueckZu = S.person ? S.zurueckAnsicht : null;
     zeige('wer-karte');
   }
+  function personGewaehlt(m) {
+    var gleich = S.person && S.person.name === m.name;
+    S.person = m; schreiben(K.person, m.name);
+    if (gleich && S.daten.zurueckZu) { S.daten.zurueckZu = null; zeige(S.zurueckAnsicht || 'formular'); } else formularZeigen();
+  }
   $('wer-knopf').onclick = namenZeigen;
+
+  // ---------- PIN (seit 1.4): pro Person einmal je Handy, gemerkt als { Name: PIN }
+  // Personen ohne PIN im Sheet brauchen keine. Die Startdaten sagen nur pin: true/false, nie die PIN selbst.
+  function pins() { var p = lesen(K.pins, {}); return p && typeof p === 'object' ? p : {}; }
+  function pinVon(name) { return pins()[name] || ''; }
+  function pinDa(m) { return !m.pin || !!pinVon(m.name); }
+  function pinMerken(name, pin) { var p = pins(); if (pin) p[name] = pin; else delete p[name]; schreiben(K.pins, p); }
+  function entwurfSichernFuer(name) { if (S.person && S.person.name === name && S.ansicht === 'formular') entwurfSichern(); }
+
+  function pinZeigen(m, meldung) {
+    S.pinPerson = m;
+    $('pin-titel').textContent = 'Hallo ' + m.name + '.';
+    $('pin-eingabe').value = ''; $('pin-eingabe').classList.remove('falsch');
+    $('f-pin').hidden = !meldung; $('f-pin').textContent = meldung || '';
+    $('pin-ok').disabled = false; $('pin-ok').textContent = 'Weiter';
+    zeige('pin-karte');
+    try { $('pin-eingabe').focus({ preventScroll: true }); } catch (e) { $('pin-eingabe').focus(); }
+  }
+  function pinFehler(text) {
+    $('f-pin').textContent = text; $('f-pin').hidden = false;
+    $('pin-eingabe').classList.add('falsch'); $('pin-eingabe').value = '';
+    $('pin-ok').disabled = false; $('pin-ok').textContent = 'Weiter';
+  }
+  $('pin-eingabe').addEventListener('input', function () {
+    var v = $('pin-eingabe').value.replace(/\D/g, '').slice(0, 4);
+    if (v !== $('pin-eingabe').value) $('pin-eingabe').value = v;
+    $('pin-eingabe').classList.remove('falsch'); $('f-pin').hidden = true;
+  });
+  $('pin-eingabe').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('pin-ok').click(); });
+  $('pin-ok').onclick = function () {
+    var m = S.pinPerson, pin = $('pin-eingabe').value;
+    if (!m || $('pin-ok').disabled) return;
+    if (!/^\d{4}$/.test(pin)) { pinFehler('Bitte die 4 Ziffern eingeben.'); return; }
+    $('pin-ok').disabled = true; $('pin-ok').textContent = 'Prüft …';
+    server()
+      .withSuccessHandler(function (r) {
+        if (r && r.ok === true) { pinMerken(m.name, pin); S.pinPerson = null; personGewaehlt(m); return; }
+        pinFehler((r && r.fehler) || 'Die PIN stimmt nicht.');
+      })
+      .withFailureHandler(function (err) {
+        if (window.console) console.warn(err);
+        pinFehler('Keine Verbindung. Bitte Netz prüfen und nochmal tippen.');
+      })
+      .pinPruefen({ name: m.name, pin: pin, code: lesen(K.code, '') });
+  };
+  $('pin-zurueck').onclick = function () { S.pinPerson = null; namenZeigen(); };
   $('wer-zurueck').onclick = function () { var z = S.daten.zurueckZu || 'formular'; S.daten.zurueckZu = null; zeige(z); };
 
   // ---------- Entwurf
@@ -542,6 +742,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   /** Baut das Formular auf. Ein Entwurf von heute wird geladen, ein älterer nur auf Nachfrage. */
   function formularZeigen() {
     $('wer-name').textContent = S.person.name;
+    $('wer-mono').textContent = S.person.name.charAt(0).toUpperCase();
     $('art-wahl').hidden = !S.person.org;
 
     // Kundenliste
@@ -644,8 +845,10 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     var box = $('raeume'); box.innerHTML = '';
     box.style.gridTemplateColumns = 'repeat(' + Math.min(r.length || 1, 3) + ',1fr)';
     r.forEach(function (x) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'kachel' + (rot ? ' falsch' : ''); b.setAttribute('role', 'radio');
+      var h = (x.hinweis || '').toLowerCase(), farbe = /green/.test(h) && /black/.test(h) ? ' k-beide' : /green/.test(h) ? ' k-green' : /black/.test(h) ? ' k-black' : '';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'kachel' + farbe + (rot ? ' falsch' : ''); b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', x.name === S.raum ? 'true' : 'false');
+      var pk = document.createElement('span'); pk.className = 'punkt'; pk.setAttribute('aria-hidden', 'true'); b.appendChild(pk);
       var t = document.createElement('b'); t.textContent = x.name; b.appendChild(t);
       if (x.hinweis) { var s = document.createElement('small'); s.textContent = x.hinweis; b.appendChild(s); }
       b.onclick = function () { S.raum = x.name; fehlerWeg('raum'); raeumeZeichnen(); aktualisieren(); };
@@ -709,6 +912,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   }
 
   function aktualisieren() {
+    document.querySelectorAll('[data-tag]').forEach(function (b) { b.setAttribute('aria-pressed', $('datum').value === heuteIso(+b.dataset.tag) ? 'true' : 'false'); });
     var d = dauerMin(), el = $('dauer');
     el.className = d !== null && d < 0 ? 'leise' : '';
     el.textContent = d === null ? '–' : d < 0 ? 'Haken setzen oder Zeit prüfen' : dauerText(d);
@@ -796,7 +1000,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   function sendeKnopf(nochmal) {
     clearTimeout(S.langsamUhr); $('langsam').hidden = true;
     $('speichern').disabled = false;
-    $('speichern').textContent = nochmal ? 'Nochmal senden' : 'Speichern';
+    $('speichern').textContent = nochmal ? 'Nochmal senden' : 'Eintrag speichern';
   }
 
   $('formular').addEventListener('submit', function (ev) {
@@ -812,7 +1016,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       return;
     }
     var nutzlast = {
-      id: w.id, code: lesen(K.code, ''), mitarbeiter: w.person, art: w.art, datum: w.datum,
+      id: w.id, code: lesen(K.code, ''), pin: pinVon(w.person), mitarbeiter: w.person, art: w.art, datum: w.datum,
       kunde: w.kunde === '__neu' ? w.kundeNeu : w.kunde, kundeNeu: w.kunde === '__neu', raum: w.raum,
       taetigkeiten: w.taet, taetFrei: w.taetFrei, von: w.von, bis: w.bis, ueberMitternacht: w.ueberMitternacht, notiz: w.notiz
     };
@@ -826,6 +1030,14 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
           // Antwort ohne Bestätigung: nicht als gespeichert zeigen
           entwurfSichern(); sendeKnopf(true);
           fehlerOben(['Keine Bestätigung vom Server. Deine Angaben sind auf dem Handy gemerkt. Tipp auf „Nochmal senden“.']);
+          return;
+        }
+        if (r.ok === false && r.feld === 'pin') {
+          // PIN im Sheet geändert oder falsch gemerkt: Angaben bleiben als Entwurf, PIN neu abfragen
+          entwurfSichern(); sendeKnopf(false);
+          pinMerken(w.person, '');
+          var wer = S.person; S.person = null;   // ohne gültige PIN kein Weg zurück ins Formular
+          pinZeigen(wer, r.fehler || 'Deine PIN stimmt nicht mehr. Bitte neu eingeben.');
           return;
         }
         if (r.ok === false) {
@@ -844,7 +1056,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
         // Vorlage für „Noch einen Eintrag“: Datum, Art, Kunde und Raum bleiben
         S.vorlage = { person: w.person, art: w.art, datum: w.datum, kunde: w.kunde, kundeNeu: w.kundeNeu, raum: w.raum };
         loeschen(K.entwurf);
-        fertigZeigen(eintrag);
+        fertigZeigen(eintrag, { kunde: nutzlast.kunde, raum: w.raum });
       })
       .withFailureHandler(function (err) {
         // Kein Prüffehler, sondern Netz oder Google: Angaben bleiben als Entwurf auf dem Handy
@@ -860,12 +1072,24 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       .speichern(nutzlast);
   });
 
-  function fertigZeigen(e) {
+  function fertigZeigen(e, x) {
+    x = x || {};
+    $('danke-titel').textContent = 'Danke, ' + e.person + '.';
     var dl = $('fertig-daten'); dl.innerHTML = '';
-    [['Datum', datumText(e.datum)], ['Zeit', spanne(e)], ['Dauer', dauerText(e.min)], [e.art === 'Organisation' ? 'Organisation' : 'Welcoming', e.was]]
-      .forEach(function (p) {
+    var zeilen = [['Datum', datumText(e.datum)]];
+    if (e.art === 'Organisation') zeilen.push(['Organisation', e.was]);
+    else {
+      zeilen.push(['Kunde', x.kunde || e.was]);
+      if (x.raum) {
+        var r = (S.daten.raeume || []).filter(function (y) { return y.name === x.raum; })[0];
+        zeilen.push(['Raum', x.raum + (r && r.hinweis ? ' · ' + r.hinweis : '')]);
+      }
+    }
+    zeilen.push(['Zeit', spanne(e)], ['Dauer', dauerText(e.min)]);
+    zeilen.forEach(function (p) {
         var dt = document.createElement('dt'); dt.textContent = p[0];
         var dd = document.createElement('dd'); dd.textContent = p[1];
+        if (p[0] === 'Dauer') dd.className = 'gross';
         dl.appendChild(dt); dl.appendChild(dd);
       });
     zeige('fertig');
@@ -886,7 +1110,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     var monat = heuteIso(0).slice(0, 7);
     var summe = v.filter(function (x) { return x.datum.slice(0, 7) === monat; }).reduce(function (s, x) { return s + (x.min || 0); }, 0);
     var mn = new Date().toLocaleDateString('de-DE', { month: 'long' });
-    $('verlauf-monat').textContent = mn.charAt(0).toUpperCase() + mn.slice(1) + ' bisher';
+    $('verlauf-monat').textContent = mn.charAt(0).toUpperCase() + mn.slice(1) + ' auf diesem Handy';
     $('verlauf-summe').textContent = dauerText(summe);
     var ul = $('verlauf-liste'); ul.innerHTML = '';
     v.slice(0, 8).forEach(function (x) {
