@@ -37,6 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 16px}
 .marke{font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ink3)}
 h1{font-size:22px;line-height:1.2;margin:2px 0 0;font-weight:700}
+h1 .team{white-space:nowrap}
 h2{font-size:18px;margin:0 0 12px;font-weight:700}
 .wer{min-height:var(--tap);padding:0 14px;border:1px solid var(--bd);border-radius:999px;background:var(--s0);
   font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer;max-width:55%}
@@ -56,7 +57,7 @@ h2{font-size:18px;margin:0 0 12px;font-weight:700}
 .lauf button{min-height:44px;padding:0 16px;border:0;border-radius:var(--rs);background:#fff;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap}
 .merken{width:100%;margin-bottom:12px}
 
-/* Art: Event | Organisation */
+/* Art: Welcoming | Organisation */
 .segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--s2);border-radius:var(--r);padding:4px;margin-bottom:12px}
 .segment button{min-height:var(--tap);border:0;border-radius:var(--rs);background:transparent;font-weight:600;color:var(--ink2);cursor:pointer}
 .segment button[aria-checked="true"]{background:var(--s0);color:var(--acc);box-shadow:0 1px 3px rgba(21,26,45,.12)}
@@ -129,6 +130,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 .fuss .innen{max-width:520px;margin:0 auto}
 .haupt{width:100%;min-height:52px;border:0;border-radius:var(--rs);background:var(--acc);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
 .haupt:disabled{opacity:.6;cursor:default}
+.langsam{font-size:13px;color:var(--ink2);text-align:center;margin:8px 0 0}
 .zweit{width:100%;min-height:52px;border:1px solid var(--acc);border-radius:var(--rs);background:var(--s0);color:var(--acc);font-size:17px;font-weight:700;cursor:pointer}
 
 /* Namen */
@@ -165,7 +167,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   <header class="kopf">
     <div>
       <div class="marke">Nido Workspace</div>
-      <h1>Stunden erfassen</h1>
+      <h1>Stunden erfassen <span class="team">· Team Welcoming</span></h1>
     </div>
     <button type="button" id="wer-knopf" class="wer" hidden aria-label="Person wechseln"><span id="wer-name"></span><small>ändern</small></button>
   </header>
@@ -205,7 +207,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     <button type="button" id="merken" class="knopf2 merken" hidden>Beginn jetzt merken</button>
 
     <div class="segment" id="art-wahl" role="radiogroup" aria-label="Art der Arbeit">
-      <button type="button" role="radio" data-art="Event" aria-checked="true">Event</button>
+      <button type="button" role="radio" data-art="Welcoming" aria-checked="true">Welcoming</button>
       <button type="button" role="radio" data-art="Organisation" aria-checked="false">Organisation</button>
     </div>
 
@@ -275,14 +277,15 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
     <div class="karte">
       <div class="feld">
-        <label class="titel" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(freiwillig)</span></label>
+        <label class="titel" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(optional)</span></label>
         <textarea id="notiz" rows="3"></textarea>
       </div>
     </div>
 
     <div id="fehler" class="meldung fehler" role="alert" hidden></div>
 
-    <div class="fuss"><div class="innen"><button type="submit" id="speichern" class="haupt">Speichern</button></div></div>
+    <div class="fuss"><div class="innen"><button type="submit" id="speichern" class="haupt">Speichern</button>
+      <p id="langsam" class="langsam" hidden>Kann ein paar Sekunden dauern, bitte Seite offen lassen.</p></div></div>
   </form>
 
   <section id="fertig" class="karte ok" hidden aria-live="polite">
@@ -306,7 +309,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
    (localhost, 127.0.0.1, file://) oder mit ?attrappe im Link, nie in
    Apps Script und nie auf der gehosteten Seite.
    ?netzfehler im Link simuliert einen Verbindungsfehler beim Speichern,
-   ?code verlangt den Team-Code „nido“.
+   ?code verlangt den Team-Code „nido“, ?langsam lässt das Speichern 5 Sekunden dauern.
 ------------------------------------------------------------------- */
 (function () {
   if (window.google && google.script && google.script.run) return;
@@ -340,7 +343,6 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
           { name: 'Beide Räume', standort: 'DUS', hinweis: 'Green + Black' }
         ],
         taetigkeiten: {
-          event: ['Welcoming', 'Aufbau', 'Abbau', 'Betreuung vor Ort', 'Ordnung und Reinigung', 'Reparatur'],
           organisation: ['Kalender-Check', 'Aufbaubriefing', 'Briefing Reinigungsteam', 'Pflanzenpflege',
             'Getränke und Lager (Flaschenpost)', 'Pakete', 'Bestellung und Einkauf', 'Besichtigung', 'Inventur', 'Bank und Verwaltung']
         }
@@ -364,9 +366,9 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 <script>
 (function () {
   'use strict';
-  var K = { person: 'nido-stunden-person', code: 'nido-stunden-code', entwurf: 'nido-stunden-entwurf',
+  var K = { start: 'nido-stunden-start', person: 'nido-stunden-person', code: 'nido-stunden-code', entwurf: 'nido-stunden-entwurf',
     alt: 'nido-stunden-alt', art: 'nido-stunden-art', verlauf: 'nido-stunden-verlauf' };
-  var S = { daten: null, person: null, art: 'Event', raum: '', taet: [], sendet: false, id: '', angefangen: 0, ansicht: '' };
+  var S = { daten: null, person: null, art: 'Welcoming', raum: '', taet: [], sendet: false, id: '', angefangen: 0, ansicht: '' };
   var $ = function (id) { return document.getElementById(id); };
   var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
@@ -413,7 +415,9 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   function api(name, arg) {
     return new Promise(function (resolve, reject) {
       if (window.NIDO_ATTRAPPE) {
-        setTimeout(function () { try { resolve(window.NIDO_ATTRAPPE[name](arg)); } catch (e) { reject(e); } }, 450);
+        // ?langsam im Link: Speichern dauert in der Vorschau 5 Sekunden
+        var warte = name === 'speichern' && /langsam/.test(location.search) ? 5000 : 450;
+        setTimeout(function () { try { resolve(window.NIDO_ATTRAPPE[name](arg)); } catch (e) { reject(e); } }, warte);
         return;
       }
       if (window.google && google.script && google.script.run) {
@@ -457,21 +461,48 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   }
 
   // ---------- Start
+  // Die Listen (Namen, Kunden, Räume …) merkt sich das Handy. Beim Öffnen erscheinen sie sofort,
+  // der Server liefert im Hintergrund den neuen Stand. Nur wenn sich etwas geändert hat, wird neu gezeichnet.
+  function listen(d) {
+    return JSON.stringify([d.mitarbeiter, d.kunden, d.raeume, d.taetigkeiten, d.nachtragTage, d.maxStunden]);
+  }
+  function startDatenAnwenden(d) {
+    S.daten = d;
+    var gemerkt = lesen(K.person, '');
+    S.person = d.mitarbeiter.filter(function (m) { return m.name === gemerkt; })[0] || null;
+    if (S.person) formularZeigen(); else namenZeigen();
+  }
+  function listenNeu(d) {
+    var alt = S.daten; S.daten = d;
+    if (listen(alt) === listen(d)) return;
+    var name = S.person && S.person.name;
+    S.person = name ? d.mitarbeiter.filter(function (m) { return m.name === name; })[0] || null : null;
+    if (S.ansicht === 'formular' || S.ansicht === 'wer-karte' || S.ansicht === 'laden') {
+      var y = window.scrollY;
+      if (S.ansicht === 'formular' && S.person) { entwurfSichern(); formularZeigen(); window.scrollTo(0, y); }
+      else namenZeigen();
+    }
+  }
+
   function starten() {
-    zeige('laden');
-    $('laden-text').textContent = 'Einen Moment …';
+    var gepuffert = lesen(K.start, null);
+    var schonDa = !!(gepuffert && Array.isArray(gepuffert.mitarbeiter));
+    if (schonDa) startDatenAnwenden(gepuffert);
+    else { zeige('laden'); $('laden-text').textContent = 'Einen Moment …'; }
     server()
       .withSuccessHandler(function (d) {
-        if (d.codeNoetig) {
-          if (d.codeFalsch) { loeschen(K.code); $('code-falsch').hidden = false; }
+        if (!d || d.codeNoetig) {
+          loeschen(K.start);
+          if (d && d.codeFalsch) { loeschen(K.code); $('code-falsch').hidden = false; }
           zeige('code-karte'); $('code').focus(); return;
         }
-        S.daten = d;
-        var gemerkt = lesen(K.person, '');
-        S.person = d.mitarbeiter.filter(function (m) { return m.name === gemerkt; })[0] || null;
-        if (S.person) formularZeigen(); else namenZeigen();
+        if (!Array.isArray(d.mitarbeiter)) { if (!schonDa) $('laden-text').textContent = 'Unerwartete Antwort vom Server. Bitte später nochmal öffnen.'; return; }
+        schreiben(K.start, d);
+        if (schonDa) listenNeu(d); else startDatenAnwenden(d);
       })
       .withFailureHandler(function (err) {
+        if (window.console) console.warn(err);
+        if (schonDa) return;   // ohne Netz mit den gemerkten Listen weiterarbeiten
         $('laden-text').innerHTML = '';
         var p = document.createElement('span'); p.textContent = 'Keine Verbindung. Bitte Netz prüfen. ';
         var b = document.createElement('button'); b.type = 'button'; b.className = 'knopf2 mt8'; b.textContent = 'Nochmal versuchen'; b.onclick = starten;
@@ -533,7 +564,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     if (alt && alt.person !== S.person.name) alt = null;
     altKarte(alt);
 
-    laden(e || { art: lesen(K.art, 'Event') });
+    laden(e || { art: lesen(K.art, 'Welcoming') });
     zeige('formular');
   }
 
@@ -552,7 +583,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
   /** Füllt alle Felder aus einem Entwurf (fehlende Werte = leer, Datum = heute). */
   function laden(e) {
-    S.art = (e.art === 'Organisation' && S.person.org) ? 'Organisation' : 'Event';
+    S.art = (e.art === 'Organisation' && S.person.org) ? 'Organisation' : 'Welcoming';   // alte Entwürfe: „Event“ = Welcoming
     S.raum = e.raum || '';
     S.taet = e.taet ? e.taet.slice() : [];
     S.id = e.id || neueId();
@@ -592,15 +623,12 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     if (!ohneLeeren && art !== S.art) { S.taet = []; schreiben(K.art, art); }
     S.art = art;
     Array.prototype.forEach.call($('art-wahl').children, function (b) { b.setAttribute('aria-checked', b.dataset.art === art ? 'true' : 'false'); });
-    $('event-felder').hidden = art !== 'Event';
-    if (art === 'Event') {
-      $('taet-titel').innerHTML = 'Was hast du gemacht? <span class="opt">(freiwillig)</span>';
-      $('taet-hilfe').hidden = true;
-    } else {
-      $('taet-titel').textContent = 'Was hast du gemacht?';
-      $('taet-hilfe').textContent = 'Mehrere kleine Aufgaben am Stück? Ein Eintrag für den ganzen Block reicht. Tipp alles an, was in der Zeit anfiel.';
-      $('taet-hilfe').hidden = false;
-    }
+    $('event-felder').hidden = art !== 'Welcoming';
+    // Bei Welcoming ist die Tätigkeit immer Welcoming: kein Feld (Daniel, 03.12.2026)
+    $('taet-karte').hidden = art === 'Welcoming';
+    $('taet-titel').textContent = 'Was hast du gemacht?';
+    $('taet-hilfe').textContent = 'Mehrere kleine Aufgaben am Stück? Ein Eintrag für den ganzen Block reicht. Tipp alles an, was in der Zeit anfiel.';
+    $('taet-hilfe').hidden = false;
     fehlerWeg('kunde'); fehlerWeg('raum'); fehlerWeg('taet');
     raeumeZeichnen(); chipsZeichnen(); kundeNeuPruefen(); aktualisieren();
   }
@@ -626,7 +654,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
   }
 
   function chipsZeichnen() {
-    var liste = S.art === 'Event' ? S.daten.taetigkeiten.event : S.daten.taetigkeiten.organisation;
+    var liste = S.art === 'Organisation' ? (S.daten.taetigkeiten.organisation || []) : [];
     var box = $('taetigkeiten'); box.innerHTML = '';
     S.taet = S.taet.filter(function (t) { return liste.indexOf(t) >= 0; });
     liste.forEach(function (t) {
@@ -659,8 +687,8 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     $('bis').value = jetzt(); fehlerWeg('bis'); aktualisieren();
     var ziel = $('speichern');
     if (S.art === 'Organisation' && !S.taet.length && !$('taet-frei').value.trim()) ziel = $('taet-karte');
-    else if (S.art === 'Event' && !$('kunde').value) ziel = $('kunde');
-    else if (S.art === 'Event' && !$('raum-feld').hidden && !S.raum) ziel = $('raum-feld');
+    else if (S.art === 'Welcoming' && !$('kunde').value) ziel = $('kunde');
+    else if (S.art === 'Welcoming' && !$('raum-feld').hidden && !S.raum) ziel = $('raum-feld');
     else if (dauerMin() < 0) ziel = $('mitternacht');
     ziel.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
@@ -747,7 +775,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
     var f = [];
     if (!w.datum) f.push({ feld: 'datum', text: 'Bitte das Datum angeben.' });
     else if (w.datum > heuteIso(0)) f.push({ feld: 'datum', text: 'Das Datum liegt in der Zukunft.' });
-    if (w.art === 'Event') {
+    if (w.art === 'Welcoming') {
       if (!w.kunde) f.push({ feld: 'kunde', text: 'Bitte den Kunden wählen.' });
       else if (w.kunde === '__neu' && !w.kundeNeu) f.push({ feld: 'kunde', text: 'Bitte den Namen des Kunden eintragen.' });
       if (!$('raum-feld').hidden && !w.raum) f.push({ feld: 'raum', text: 'Bitte den Raum wählen.' });
@@ -766,6 +794,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
   // ---------- Speichern
   function sendeKnopf(nochmal) {
+    clearTimeout(S.langsamUhr); $('langsam').hidden = true;
     $('speichern').disabled = false;
     $('speichern').textContent = nochmal ? 'Nochmal senden' : 'Speichern';
   }
@@ -788,10 +817,18 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
       taetigkeiten: w.taet, taetFrei: w.taetFrei, von: w.von, bis: w.bis, ueberMitternacht: w.ueberMitternacht, notiz: w.notiz
     };
     S.sendet = true; $('speichern').disabled = true; $('speichern').textContent = 'Speichert …';
+    clearTimeout(S.langsamUhr);
+    S.langsamUhr = setTimeout(function () { if (S.sendet) $('langsam').hidden = false; }, 3000);
     server()
       .withSuccessHandler(function (r) {
         S.sendet = false;
-        if (r && r.ok === false) {
+        if (!r || (r.ok !== true && r.ok !== false)) {
+          // Antwort ohne Bestätigung: nicht als gespeichert zeigen
+          entwurfSichern(); sendeKnopf(true);
+          fehlerOben(['Keine Bestätigung vom Server. Deine Angaben sind auf dem Handy gemerkt. Tipp auf „Nochmal senden“.']);
+          return;
+        }
+        if (r.ok === false) {
           // Prüffehler vom Server: am Feld zeigen
           sendeKnopf(false);
           var feld = $('f-' + r.feld) ? r.feld : 'allgemein';
@@ -801,7 +838,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
         }
         sendeKnopf(false);
         var eintrag = { id: w.id, person: w.person, datum: w.datum, von: w.von, bis: w.bis, min: dauerMin(), art: w.art,
-          was: w.art === 'Event' ? nutzlast.kunde + (w.raum ? ' · ' + w.raum : '') : (w.taet.concat(w.taetFrei ? [w.taetFrei] : [])).join(', ') };
+          was: w.art === 'Welcoming' ? nutzlast.kunde + (w.raum ? ' · ' + w.raum : '') : (w.taet.concat(w.taetFrei ? [w.taetFrei] : [])).join(', ') };
         var v = lesen(K.verlauf, []); if (!Array.isArray(v)) v = [];
         v = v.filter(function (x) { return x.id !== w.id; }); v.unshift(eintrag); schreiben(K.verlauf, v.slice(0, 60));
         // Vorlage für „Noch einen Eintrag“: Datum, Art, Kunde und Raum bleiben
@@ -825,7 +862,7 @@ input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-co
 
   function fertigZeigen(e) {
     var dl = $('fertig-daten'); dl.innerHTML = '';
-    [['Datum', datumText(e.datum)], ['Zeit', spanne(e)], ['Dauer', dauerText(e.min)], [e.art === 'Event' ? 'Event' : 'Organisation', e.was]]
+    [['Datum', datumText(e.datum)], ['Zeit', spanne(e)], ['Dauer', dauerText(e.min)], [e.art === 'Organisation' ? 'Organisation' : 'Welcoming', e.was]]
       .forEach(function (p) {
         var dt = document.createElement('dt'); dt.textContent = p[0];
         var dd = document.createElement('dd'); dd.textContent = p[1];
