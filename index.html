@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nido Stunden</title>
+<script>
+/* Adresse der Datenschnittstelle (Google Apps Script, Web-App „Nido Stunden“).
+   Die Seite ruft sie ohne Google-Anmeldung auf, deshalb stört ein Mehrfach-Login im Browser nicht.
+   Bei einer neuen Bereitstellung mit neuem Link nur diese Zeile ändern. */
+var NIDO_API_URL = 'https://script.google.com/macros/s/AKfycbzGpeF1XrGgQCvINKWmCJKRaPY0aZ5izCV0uLQg12rKbJQlNvKjFEJrQZhBUD4iLWOV/exec';
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Nido-Farben und Schrift wie in Nido Revenue (werkzeuge/nido-revenue/index.html) */
+:root{
+  --bg:#F3F4F8; --s0:#FFFFFF; --s1:#F8F9FC; --s2:#ECEEF5; --bd:#DDE1EC; --bdl:#848DA3;
+  --ink:#151A2D; --ink2:#414A61; --ink3:#5B647A;
+  --acc:#26337A; --accb:#EBEDF8; --accl:#BFC6E6;
+  --green:#0A6847; --greenb:#E3F3EC; --amber:#9A5000; --amberb:#FCEFD9; --red:#AE2219; --redb:#FBE9E7;
+  --r:12px; --rs:8px; --sh:0 1px 2px rgba(21,26,45,.05);
+  --font:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --tap:48px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:15px;line-height:1.45;background:var(--bg);color:var(--ink);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px 120px}
+
+.vorschau{background:var(--amberb);color:var(--amber);font-size:13px;font-weight:600;text-align:center;padding:8px 16px}
+.kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 16px}
+.marke{font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--ink3)}
+h1{font-size:22px;line-height:1.2;margin:2px 0 0;font-weight:700}
+h2{font-size:18px;margin:0 0 12px;font-weight:700}
+.wer{min-height:var(--tap);padding:0 14px;border:1px solid var(--bd);border-radius:999px;background:var(--s0);
+  font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer;max-width:55%}
+.wer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wer small{font-weight:500;color:var(--acc)}
+
+.karte{background:var(--s0);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.klein{font-size:13px;color:var(--ink3);margin:0}
+
+/* Alter Entwurf und laufender Block */
+.alt{background:var(--amberb);border-color:#F3D19B}
+.alt p{margin:0 0 12px;font-weight:600;color:var(--amber)}
+.lauf{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--acc);color:#fff;
+  border-radius:var(--r);padding:10px 10px 10px 16px;margin-bottom:12px}
+.lauf b{font-size:15px}
+.lauf .klein{color:#D5DAF0}
+.lauf button{min-height:44px;padding:0 16px;border:0;border-radius:var(--rs);background:#fff;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap}
+.merken{width:100%;margin-bottom:12px}
+
+/* Art: Event | Organisation */
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--s2);border-radius:var(--r);padding:4px;margin-bottom:12px}
+.segment button{min-height:var(--tap);border:0;border-radius:var(--rs);background:transparent;font-weight:600;color:var(--ink2);cursor:pointer}
+.segment button[aria-checked="true"]{background:var(--s0);color:var(--acc);box-shadow:0 1px 3px rgba(21,26,45,.12)}
+
+.feld{margin:0 0 20px;border:0;padding:0;min-width:0}
+.feld:last-child{margin-bottom:0}
+#datum-feld{margin-bottom:0}
+#event-felder{margin-top:20px}
+label.titel,legend.titel{display:block;font-size:14px;font-weight:700;margin-bottom:8px;padding:0}
+.titel .opt{font-weight:500;color:var(--ink3)}
+.hilfe{font-size:13px;color:var(--ink3);margin:-4px 0 8px}
+.unter{font-size:13px;color:var(--ink3);margin:6px 0 0}
+input[type=date],input[type=time],input[type=text],select,textarea{
+  width:100%;min-height:var(--tap);border:1px solid var(--bdl);border-radius:var(--rs);background-color:var(--s0);
+  padding:10px 12px;font-size:16px;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+textarea{min-height:88px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mt8{margin-top:8px}
+
+.reihe{display:flex;gap:8px;align-items:stretch}
+.reihe input{flex:1;min-width:0}
+.knopf2{min-height:var(--tap);padding:0 14px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--s1);
+  font-size:14px;font-weight:600;color:var(--acc);cursor:pointer;white-space:nowrap}
+.knopf2:active{background:var(--accb)}
+
+/* Raum-Kacheln */
+.kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kachel{min-height:64px;border:1px solid var(--bdl);border-radius:var(--rs);background:var(--s0);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center}
+.kachel b{font-size:15px}
+.kachel small{font-size:12px;color:var(--ink3)}
+.kachel[aria-checked="true"]{border:2px solid var(--acc);background:var(--accb);color:var(--acc)}
+.kachel[aria-checked="true"] b::before{content:"✓ "}
+.kachel[aria-checked="true"] small{color:var(--acc)}
+
+/* Tätigkeiten */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--bdl);border-radius:999px;background:var(--s0);cursor:pointer;font-size:14px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip[aria-pressed="true"]::before{content:"✓ "}
+
+/* Zeiten */
+.zeiten{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.zeit label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+.zeit .reihe{flex-direction:column;gap:6px}
+.dauer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;background:var(--s1);border:1px solid var(--bd);
+  border-radius:var(--rs);padding:12px 14px;margin-top:12px}
+.dauer span{font-size:14px;color:var(--ink2)}
+.dauer b{font-size:20px;text-align:right}
+.dauer b.leise{font-size:14px;color:var(--amber)}
+.hinweis{font-size:13px;border-radius:var(--rs);padding:10px 12px;margin:8px 0 0}
+.hinweis.warn{background:var(--amberb);color:var(--amber)}
+.hinweis.info{background:var(--accb);color:var(--acc)}
+.haken{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.haken input{width:22px;height:22px;accent-color:var(--acc)}
+
+/* Fehler am Feld: nur Hintergrundfarbe, damit der Pfeil der Auswahl bleibt */
+input.falsch,select.falsch,textarea.falsch{border-color:var(--red);background-color:var(--redb)}
+.kachel.falsch{border-color:var(--red);background-color:var(--redb)}
+.feldfehler{font-size:13px;font-weight:600;color:var(--red);margin:6px 0 0}
+.zeit .feldfehler{margin:0}
+.meldung{border-radius:var(--rs);padding:12px 14px;font-size:14px;margin-bottom:12px}
+.meldung.fehler{background:var(--redb);color:var(--red);border:1px solid #F0B9B4}
+
+/* Speichern-Leiste unten */
+.fuss{position:fixed;left:0;right:0;bottom:0;background:rgba(243,244,248,.96);border-top:1px solid var(--bd);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0))}
+.fuss .innen{max-width:520px;margin:0 auto}
+.haupt{width:100%;min-height:52px;border:0;border-radius:var(--rs);background:var(--acc);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.haupt:disabled{opacity:.6;cursor:default}
+.zweit{width:100%;min-height:52px;border:1px solid var(--acc);border-radius:var(--rs);background:var(--s0);color:var(--acc);font-size:17px;font-weight:700;cursor:pointer}
+
+/* Namen */
+.namen{display:grid;gap:8px}
+.namen button{min-height:56px;border:1px solid var(--bdl);border-radius:var(--rs);background:var(--s0);font-size:17px;font-weight:600;text-align:left;padding:0 16px;cursor:pointer}
+.namen button[aria-current="true"]{border:2px solid var(--acc);background:var(--accb);color:var(--acc)}
+.namen button[aria-current="true"]::before{content:"✓ "}
+.namen button:active{background:var(--accb)}
+
+/* Gespeichert */
+.ok{border-color:#A9D8C2;background:var(--greenb)}
+.ok h2{color:var(--green)}
+.ok dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 16px;font-size:15px}
+.ok dt{color:var(--ink3)}
+.ok dd{margin:0;font-weight:600}
+
+/* Verlauf */
+.verlauf h2{margin-bottom:2px}
+.verlauf ul{list-style:none;margin:8px 0 0;padding:0}
+.verlauf li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--s2);font-size:14px}
+.verlauf li:first-child{border-top:0}
+.verlauf .was{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.verlauf .wann{font-weight:600;color:var(--ink)}
+.verlauf .std{font-weight:700;white-space:nowrap}
+.summe{display:flex;justify-content:space-between;font-weight:700;margin-top:12px}
+
+@media (min-width:600px){ .kopf{padding-top:32px} }
+</style>
+</head>
+<body>
+<div id="vorschau" class="vorschau" hidden>Vorschau mit Testdaten. Nichts wird gespeichert.</div>
+
+<div class="wrap">
+  <header class="kopf">
+    <div>
+      <div class="marke">Nido Workspace</div>
+      <h1>Stunden erfassen</h1>
+    </div>
+    <button type="button" id="wer-knopf" class="wer" hidden aria-label="Person wechseln"><span id="wer-name"></span><small>ändern</small></button>
+  </header>
+
+  <section id="laden" class="karte"><p class="klein" id="laden-text">Einen Moment …</p></section>
+
+  <section id="code-karte" class="karte" hidden>
+    <h2>Team-Code</h2>
+    <p class="klein">Den Code bekommst du von Daniel. Du gibst ihn auf diesem Handy nur einmal ein.</p>
+    <div class="reihe mt8">
+      <input type="text" id="code" autocomplete="off" autocapitalize="off" aria-label="Team-Code">
+      <button type="button" class="knopf2" id="code-ok">Weiter</button>
+    </div>
+    <p class="hinweis warn" id="code-falsch" hidden>Der Code stimmt nicht.</p>
+  </section>
+
+  <section id="wer-karte" class="karte" hidden>
+    <h2>Wer bist du?</h2>
+    <p class="klein">Dein Name bleibt auf diesem Handy gespeichert.</p>
+    <div class="namen mt8" id="namen"></div>
+    <button type="button" id="wer-zurueck" class="knopf2 mt8" style="width:100%" hidden>Zurück</button>
+  </section>
+
+  <form id="formular" novalidate hidden>
+    <section id="alt-karte" class="karte alt" hidden>
+      <p id="alt-text"></p>
+      <div class="reihe">
+        <button type="button" id="alt-weiter" class="knopf2" style="flex:1">Weiter ausfüllen</button>
+        <button type="button" id="alt-weg" class="knopf2" style="flex:1">Verwerfen</button>
+      </div>
+    </section>
+
+    <div id="lauf" class="lauf" hidden>
+      <div><b id="lauf-text"></b><p class="klein" id="lauf-unter">Du kannst die Seite schließen.</p></div>
+      <button type="button" id="lauf-ende">Jetzt beenden</button>
+    </div>
+    <button type="button" id="merken" class="knopf2 merken" hidden>Beginn jetzt merken</button>
+
+    <div class="segment" id="art-wahl" role="radiogroup" aria-label="Art der Arbeit">
+      <button type="button" role="radio" data-art="Event" aria-checked="true">Event</button>
+      <button type="button" role="radio" data-art="Organisation" aria-checked="false">Organisation</button>
+    </div>
+
+    <div class="karte">
+      <div class="feld" id="datum-feld">
+        <label class="titel" for="datum">Datum</label>
+        <div class="reihe">
+          <input type="date" id="datum" required>
+          <button type="button" class="knopf2" data-tag="0">Heute</button>
+          <button type="button" class="knopf2" data-tag="-1">Gestern</button>
+        </div>
+        <p class="unter" id="datum-hilfe" hidden>Datum = Tag, an dem du angefangen hast.</p>
+        <p class="feldfehler" id="f-datum" hidden></p>
+      </div>
+
+      <div id="event-felder">
+        <div class="feld">
+          <label class="titel" for="kunde">Kunde</label>
+          <select id="kunde"></select>
+          <input type="text" id="kunde-neu" class="mt8" placeholder="Name des Kunden" autocomplete="off" hidden aria-label="Name des Kunden">
+          <p class="feldfehler" id="f-kunde" hidden></p>
+        </div>
+        <fieldset class="feld" id="raum-feld">
+          <legend class="titel">Raum</legend>
+          <div class="kacheln" id="raeume" role="radiogroup" aria-label="Raum"></div>
+          <p class="feldfehler" id="f-raum" hidden></p>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="karte" id="zeit-karte">
+      <div class="zeiten">
+        <div class="zeit">
+          <label for="von">Von</label>
+          <div class="reihe">
+            <input type="time" id="von" step="60" required>
+            <p class="feldfehler" id="f-von" hidden></p>
+            <button type="button" class="knopf2" data-jetzt="von">Jetzt</button>
+          </div>
+        </div>
+        <div class="zeit">
+          <label for="bis">Bis</label>
+          <div class="reihe">
+            <input type="time" id="bis" step="60" required>
+            <p class="feldfehler" id="f-bis" hidden></p>
+            <button type="button" class="knopf2" data-jetzt="bis">Jetzt</button>
+          </div>
+        </div>
+      </div>
+      <div class="dauer" aria-live="polite"><span>Dauer</span><b id="dauer">–</b></div>
+      <div id="mitternacht" class="hinweis warn" hidden>
+        Ende liegt vor dem Beginn. Ging die Arbeit bis nach Mitternacht?
+        <label class="haken"><input type="checkbox" id="ueber-mitternacht"> Ja, bis nach Mitternacht</label>
+      </div>
+      <p id="nachtrag" class="hinweis warn" hidden></p>
+    </div>
+
+    <div class="karte" id="taet-karte">
+      <fieldset class="feld" id="taet-feld">
+        <legend class="titel" id="taet-titel">Was hast du gemacht?</legend>
+        <p class="hilfe" id="taet-hilfe"></p>
+        <div class="chips" id="taetigkeiten"></div>
+        <input type="text" id="taet-frei" class="mt8" placeholder="Anderes, kurz beschreiben" autocomplete="off" aria-label="Anderes, kurz beschreiben">
+        <p class="feldfehler" id="f-taet" hidden></p>
+      </fieldset>
+    </div>
+
+    <div class="karte">
+      <div class="feld">
+        <label class="titel" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(freiwillig)</span></label>
+        <textarea id="notiz" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div id="fehler" class="meldung fehler" role="alert" hidden></div>
+
+    <div class="fuss"><div class="innen"><button type="submit" id="speichern" class="haupt">Speichern</button></div></div>
+  </form>
+
+  <section id="fertig" class="karte ok" hidden aria-live="polite">
+    <h2>✓ Gespeichert</h2>
+    <dl id="fertig-daten"></dl>
+    <button type="button" id="noch-einer" class="zweit">Noch einen Eintrag</button>
+  </section>
+
+  <section id="verlauf" class="karte verlauf" hidden>
+    <h2>Deine letzten Einträge</h2>
+    <p class="klein">Nur auf diesem Handy sichtbar.</p>
+    <ul id="verlauf-liste"></ul>
+    <div class="summe"><span id="verlauf-monat"></span><span id="verlauf-summe"></span></div>
+    <p class="klein mt8">Fehler entdeckt? Sag Daniel Bescheid, er korrigiert es.</p>
+  </section>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Attrappe für die lokale Vorschau. Läuft nur auf dem eigenen Rechner
+   (localhost, 127.0.0.1, file://) oder mit ?attrappe im Link, nie in
+   Apps Script und nie auf der gehosteten Seite.
+   ?netzfehler im Link simuliert einen Verbindungsfehler beim Speichern,
+   ?code verlangt den Team-Code „nido“.
+------------------------------------------------------------------- */
+(function () {
+  if (window.google && google.script && google.script.run) return;
+  var lokal = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /attrappe/.test(location.search);
+  if (!lokal) return;
+  document.getElementById('vorschau').hidden = false;
+  var q = location.search;
+  var gespeichert = [];
+  function heute() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function min(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+  var attrappe = {
+    getStartDaten: function (code) {
+      if (/code/.test(q) && String(code || '').trim().toLowerCase() !== 'nido') return { codeNoetig: true, codeFalsch: !!code };
+      return {
+        version: 'Vorschau', heute: heute(), nachtragTage: 7, maxStunden: 14,
+        mitarbeiter: [
+          { name: 'Testperson A', standort: 'DUS', org: true },
+          { name: 'Testperson B', standort: 'DUS', org: false },
+          { name: 'Testperson C', standort: 'DUS', org: false },
+          { name: 'Testperson Köln', standort: 'CGN', org: true }
+        ],
+        kunden: [
+          { name: 'Testkunde Alpha GmbH', standort: 'DUS' },
+          { name: 'Testkunde Beta AG', standort: 'DUS' },
+          { name: 'Testkunde Gamma (Köln)', standort: 'CGN' },
+          { name: 'Testkunde Delta, beide Städte', standort: 'beide' }
+        ],
+        raeume: [
+          { name: 'Nido 1', standort: 'DUS', hinweis: 'Green' },
+          { name: 'Nido 2', standort: 'DUS', hinweis: 'Black' },
+          { name: 'Beide Räume', standort: 'DUS', hinweis: 'Green + Black' }
+        ],
+        taetigkeiten: {
+          event: ['Welcoming', 'Aufbau', 'Abbau', 'Betreuung vor Ort', 'Ordnung und Reinigung', 'Reparatur'],
+          organisation: ['Kalender-Check', 'Aufbaubriefing', 'Briefing Reinigungsteam', 'Pflanzenpflege',
+            'Getränke und Lager (Flaschenpost)', 'Pakete', 'Bestellung und Einkauf', 'Besichtigung', 'Inventur', 'Bank und Verwaltung']
+        }
+      };
+    },
+    speichern: function (e) {
+      if (/netzfehler/.test(q)) throw new Error('NetworkError: Connection failure due to HTTP 0');
+      if (gespeichert.some(function (x) { return x.id === e.id; })) return { ok: true, id: e.id, schonDa: true };
+      var v = min(e.von), b = min(e.bis), ende = b <= v ? b + 1440 : b;
+      var konflikt = gespeichert.filter(function (x) { return x.mitarbeiter === e.mitarbeiter && x.datum === e.datum && x.v < ende && v < x.e; })[0];
+      if (konflikt) return { ok: false, feld: 'von', fehler: 'Am ' + e.datum.slice(8) + '.' + e.datum.slice(5, 7) + '. gibt es von dir schon einen Eintrag von ' + konflikt.von + ' bis ' + konflikt.bis + '. Die Zeiten überschneiden sich.' };
+      gespeichert.push({ id: e.id, mitarbeiter: e.mitarbeiter, datum: e.datum, v: v, e: ende, von: e.von, bis: e.bis });
+      console.log('Vorschau: würde speichern', e);
+      return { ok: true, id: e.id, minuten: ende - v };
+    }
+  };
+  window.NIDO_ATTRAPPE = attrappe;
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var K = { person: 'nido-stunden-person', code: 'nido-stunden-code', entwurf: 'nido-stunden-entwurf',
+    alt: 'nido-stunden-alt', art: 'nido-stunden-art', verlauf: 'nido-stunden-verlauf' };
+  var S = { daten: null, person: null, art: 'Event', raum: '', taet: [], sendet: false, id: '', angefangen: 0, ansicht: '' };
+  var $ = function (id) { return document.getElementById(id); };
+  var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  // ---------- Speicher im Browser (darf fehlen, z. B. im privaten Fenster)
+  function lesen(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* egal */ } }
+  function loeschen(k) { try { localStorage.removeItem(k); } catch (e) { /* egal */ } }
+
+  // ---------- Zeit und Datum
+  function zwei(n) { return (n < 10 ? '0' : '') + n; }
+  function isoDatum(d) { return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()); }
+  function heuteIso(plus) { var d = new Date(); d.setDate(d.getDate() + (plus || 0)); return isoDatum(d); }
+  function jetzt() { var d = new Date(); return zwei(d.getHours()) + ':' + zwei(d.getMinutes()); }
+  function minuten(t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+  function dauerText(min) {
+    var h = Math.floor(min / 60), m = min % 60;
+    if (!h) return m + ' Min.';
+    return h + ' Std.' + (m ? ' ' + m + ' Min.' : '');
+  }
+  function isoZuDate(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function datumText(iso) { var d = isoZuDate(iso); return WT[d.getDay()] + ', ' + zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.'; }
+  function tageZurueck(iso) { var h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((h - isoZuDate(iso)) / 86400000); }
+  /** „22:30 bis 01:15 (Fr)“, wenn das Ende am Folgetag liegt */
+  function spanne(e) {
+    var t = e.von + ' bis ' + e.bis;
+    if (minuten(e.bis) <= minuten(e.von)) { var d = isoZuDate(e.datum); d.setDate(d.getDate() + 1); t += ' (' + WT[d.getDay()] + ')'; }
+    return t;
+  }
+  function neueId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  // ---------- Ansichten
+  function zeige(welche) {
+    S.ansicht = welche;
+    ['laden', 'code-karte', 'wer-karte', 'formular', 'fertig'].forEach(function (id) { $(id).hidden = id !== welche; });
+    var mitPerson = !!(S.person && (welche === 'formular' || welche === 'fertig'));
+    $('wer-knopf').hidden = !mitPerson;
+    $('verlauf').hidden = !mitPerson || !verlaufZeichnen();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Verbindung zum Server: drei Wege, gleiche Antworten
+  // 1. Attrappe (lokale Vorschau)  2. google.script.run (alter Link, Seite kommt aus Apps Script)
+  // 3. fetch gegen NIDO_API_URL ohne Anmeldung (gehostete Seite, Normalfall)
+  function api(name, arg) {
+    return new Promise(function (resolve, reject) {
+      if (window.NIDO_ATTRAPPE) {
+        setTimeout(function () { try { resolve(window.NIDO_ATTRAPPE[name](arg)); } catch (e) { reject(e); } }, 450);
+        return;
+      }
+      if (window.google && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](arg);
+        return;
+      }
+      var abbruch = window.AbortController ? new AbortController() : null;
+      var uhr = setTimeout(function () { if (abbruch) abbruch.abort(); }, 25000);
+      var opt = { credentials: 'omit', redirect: 'follow', cache: 'no-store' };
+      if (abbruch) opt.signal = abbruch.signal;
+      var anfrage;
+      if (name === 'getStartDaten') {
+        opt.method = 'GET';
+        anfrage = fetch(NIDO_API_URL + '?aktion=start&code=' + encodeURIComponent(arg || ''), opt);
+      } else {
+        opt.method = 'POST';
+        opt.headers = { 'Content-Type': 'text/plain;charset=utf-8' };   // kein CORS-Preflight
+        opt.body = JSON.stringify({ aktion: 'speichern', eintrag: arg });
+        anfrage = fetch(NIDO_API_URL, opt);
+      }
+      anfrage
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) {
+          clearTimeout(uhr);
+          if (d && d.serverFehler) { var e = new Error(d.fehler); e.server = true; throw e; }
+          resolve(d);
+        })
+        .catch(function (e) { clearTimeout(uhr); reject(e); });
+    });
+  }
+  /** Gleiche Schreibweise wie google.script.run, damit die Aufrufe unten unverändert bleiben. */
+  function server() {
+    var ok = function () {}, fehler = function () {};
+    var o = {
+      withSuccessHandler: function (f) { ok = f; return o; },
+      withFailureHandler: function (f) { fehler = f; return o; },
+      getStartDaten: function (code) { api('getStartDaten', code).then(ok, fehler); },
+      speichern: function (e) { api('speichern', e).then(ok, fehler); }
+    };
+    return o;
+  }
+
+  // ---------- Start
+  function starten() {
+    zeige('laden');
+    $('laden-text').textContent = 'Einen Moment …';
+    server()
+      .withSuccessHandler(function (d) {
+        if (d.codeNoetig) {
+          if (d.codeFalsch) { loeschen(K.code); $('code-falsch').hidden = false; }
+          zeige('code-karte'); $('code').focus(); return;
+        }
+        S.daten = d;
+        var gemerkt = lesen(K.person, '');
+        S.person = d.mitarbeiter.filter(function (m) { return m.name === gemerkt; })[0] || null;
+        if (S.person) formularZeigen(); else namenZeigen();
+      })
+      .withFailureHandler(function (err) {
+        $('laden-text').innerHTML = '';
+        var p = document.createElement('span'); p.textContent = 'Keine Verbindung. Bitte Netz prüfen. ';
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'knopf2 mt8'; b.textContent = 'Nochmal versuchen'; b.onclick = starten;
+        $('laden-text').appendChild(p); $('laden-text').appendChild(b);
+        if (window.console) console.warn(err);
+      })
+      .getStartDaten(lesen(K.code, ''));
+  }
+
+  $('code-ok').onclick = function () { schreiben(K.code, $('code').value.trim()); $('code-falsch').hidden = true; starten(); };
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('code-ok').click(); });
+
+  // ---------- Personenwahl
+  function namenZeigen() {
+    var box = $('namen'); box.innerHTML = '';
+    S.daten.mitarbeiter.forEach(function (m) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = m.name;
+      if (S.person && S.person.name === m.name) b.setAttribute('aria-current', 'true');
+      b.onclick = function () {
+        var gleich = S.person && S.person.name === m.name;
+        S.person = m; schreiben(K.person, m.name);
+        if (gleich && S.daten.zurueckZu) { S.daten.zurueckZu = null; zeige('formular'); } else formularZeigen();
+      };
+      box.appendChild(b);
+    });
+    $('wer-zurueck').hidden = !S.person;
+    S.daten.zurueckZu = S.ansicht === 'formular' ? 'formular' : (S.ansicht === 'fertig' ? 'fertig' : null);
+    zeige('wer-karte');
+  }
+  $('wer-knopf').onclick = namenZeigen;
+  $('wer-zurueck').onclick = function () { var z = S.daten.zurueckZu || 'formular'; S.daten.zurueckZu = null; zeige(z); };
+
+  // ---------- Entwurf
+  function sinnvoll(e) { return !!(e && (e.von || e.bis || (e.taet && e.taet.length) || e.taetFrei || e.notiz || e.kundeNeu)); }
+  function passt(st) { return !st || st === 'beide' || st === S.person.standort; }
+
+  /** Baut das Formular auf. Ein Entwurf von heute wird geladen, ein älterer nur auf Nachfrage. */
+  function formularZeigen() {
+    $('wer-name').textContent = S.person.name;
+    $('art-wahl').hidden = !S.person.org;
+
+    // Kundenliste
+    var sel = $('kunde'); sel.innerHTML = '';
+    sel.add(new Option('Bitte wählen', ''));
+    S.daten.kunden.filter(function (k) { return passt(k.standort); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); })
+      .forEach(function (k) { sel.add(new Option(k.name, k.name)); });
+    sel.add(new Option('Nicht in der Liste …', '__neu'));
+    $('datum').max = heuteIso(0);
+
+    var e = lesen(K.entwurf, null);
+    if (e && e.person !== S.person.name) e = null;
+    if (e && isoDatum(new Date(e.zeit || 0)) !== heuteIso(0)) {
+      // Entwurf nicht von heute: nur nachfragen, wenn wirklich etwas drinsteht
+      if (sinnvoll(e)) schreiben(K.alt, e);
+      loeschen(K.entwurf); e = null;
+    }
+    var alt = lesen(K.alt, null);
+    if (alt && alt.person !== S.person.name) alt = null;
+    altKarte(alt);
+
+    laden(e || { art: lesen(K.art, 'Event') });
+    zeige('formular');
+  }
+
+  function altKarte(alt) {
+    $('alt-karte').hidden = !alt;
+    if (!alt) return;
+    var t = new Date(alt.angefangen || alt.zeit || Date.now());
+    $('alt-text').textContent = 'Du hast am ' + WT[t.getDay()] + ', ' + zwei(t.getDate()) + '.' + zwei(t.getMonth() + 1) + '. um ' +
+      zwei(t.getHours()) + ':' + zwei(t.getMinutes()) + ' einen Eintrag angefangen.';
+  }
+  $('alt-weiter').onclick = function () {
+    var alt = lesen(K.alt, null); loeschen(K.alt); altKarte(null);
+    if (alt) { laden(alt); entwurfSichern(); }
+  };
+  $('alt-weg').onclick = function () { loeschen(K.alt); altKarte(null); };
+
+  /** Füllt alle Felder aus einem Entwurf (fehlende Werte = leer, Datum = heute). */
+  function laden(e) {
+    S.art = (e.art === 'Organisation' && S.person.org) ? 'Organisation' : 'Event';
+    S.raum = e.raum || '';
+    S.taet = e.taet ? e.taet.slice() : [];
+    S.id = e.id || neueId();
+    S.angefangen = e.angefangen || 0;
+    $('datum').value = e.datum || heuteIso(0);
+    $('kunde').value = e.kunde || '';
+    if ($('kunde').value !== (e.kunde || '')) $('kunde').value = '';
+    $('kunde-neu').value = e.kundeNeu || '';
+    $('taet-frei').value = e.taetFrei || '';
+    $('von').value = e.von || '';
+    $('bis').value = e.bis || '';
+    $('ueber-mitternacht').checked = !!e.ueberMitternacht;
+    $('notiz').value = e.notiz || '';
+    alleFehlerWeg();
+    sendeKnopf(false);
+    artSetzen(S.art, true);
+  }
+
+  function werte() {
+    return {
+      id: S.id, person: S.person.name, art: S.art, datum: $('datum').value,
+      kunde: $('kunde').value, kundeNeu: $('kunde-neu').value.trim(), raum: S.raum,
+      taet: S.taet.slice(), taetFrei: $('taet-frei').value.trim(),
+      von: $('von').value, bis: $('bis').value, ueberMitternacht: $('ueber-mitternacht').checked,
+      notiz: $('notiz').value.trim(), angefangen: S.angefangen, zeit: Date.now()
+    };
+  }
+  function entwurfSichern() {
+    if (!S.person) return;
+    var w = werte();
+    if (sinnvoll(w) && !S.angefangen) { S.angefangen = Date.now(); w.angefangen = S.angefangen; }
+    schreiben(K.entwurf, w);
+  }
+
+  // ---------- Art, Räume, Tätigkeiten
+  function artSetzen(art, ohneLeeren) {
+    if (!ohneLeeren && art !== S.art) { S.taet = []; schreiben(K.art, art); }
+    S.art = art;
+    Array.prototype.forEach.call($('art-wahl').children, function (b) { b.setAttribute('aria-checked', b.dataset.art === art ? 'true' : 'false'); });
+    $('event-felder').hidden = art !== 'Event';
+    if (art === 'Event') {
+      $('taet-titel').innerHTML = 'Was hast du gemacht? <span class="opt">(freiwillig)</span>';
+      $('taet-hilfe').hidden = true;
+    } else {
+      $('taet-titel').textContent = 'Was hast du gemacht?';
+      $('taet-hilfe').textContent = 'Mehrere kleine Aufgaben am Stück? Ein Eintrag für den ganzen Block reicht. Tipp alles an, was in der Zeit anfiel.';
+      $('taet-hilfe').hidden = false;
+    }
+    fehlerWeg('kunde'); fehlerWeg('raum'); fehlerWeg('taet');
+    raeumeZeichnen(); chipsZeichnen(); kundeNeuPruefen(); aktualisieren();
+  }
+  $('art-wahl').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (b) artSetzen(b.dataset.art);
+  });
+
+  function raeumeZeichnen() {
+    var r = S.daten.raeume.filter(function (x) { return passt(x.standort); });
+    $('raum-feld').hidden = !r.length;
+    if (!r.some(function (x) { return x.name === S.raum; })) S.raum = '';
+    var rot = !$('f-raum').hidden;
+    var box = $('raeume'); box.innerHTML = '';
+    box.style.gridTemplateColumns = 'repeat(' + Math.min(r.length || 1, 3) + ',1fr)';
+    r.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'kachel' + (rot ? ' falsch' : ''); b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', x.name === S.raum ? 'true' : 'false');
+      var t = document.createElement('b'); t.textContent = x.name; b.appendChild(t);
+      if (x.hinweis) { var s = document.createElement('small'); s.textContent = x.hinweis; b.appendChild(s); }
+      b.onclick = function () { S.raum = x.name; fehlerWeg('raum'); raeumeZeichnen(); aktualisieren(); };
+      box.appendChild(b);
+    });
+  }
+
+  function chipsZeichnen() {
+    var liste = S.art === 'Event' ? S.daten.taetigkeiten.event : S.daten.taetigkeiten.organisation;
+    var box = $('taetigkeiten'); box.innerHTML = '';
+    S.taet = S.taet.filter(function (t) { return liste.indexOf(t) >= 0; });
+    liste.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t;
+      b.setAttribute('aria-pressed', S.taet.indexOf(t) >= 0 ? 'true' : 'false');
+      b.onclick = function () {
+        var i = S.taet.indexOf(t); if (i >= 0) S.taet.splice(i, 1); else S.taet.push(t);
+        b.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true'); fehlerWeg('taet'); aktualisieren();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function kundeNeuPruefen() { $('kunde-neu').hidden = $('kunde').value !== '__neu'; }
+  $('kunde').addEventListener('change', function () {
+    fehlerWeg('kunde'); kundeNeuPruefen();
+    if ($('kunde').value === '__neu') $('kunde-neu').focus();
+    aktualisieren();
+  });
+
+  // ---------- Knöpfe
+  document.querySelectorAll('[data-tag]').forEach(function (b) {
+    b.onclick = function () { $('datum').value = heuteIso(+b.dataset.tag); fehlerWeg('datum'); aktualisieren(); };
+  });
+  document.querySelectorAll('[data-jetzt]').forEach(function (b) {
+    b.onclick = function () { $(b.dataset.jetzt).value = jetzt(); fehlerWeg(b.dataset.jetzt); if (b.dataset.jetzt === 'bis') fehlerWeg('von'); aktualisieren(); };
+  });
+  $('merken').onclick = function () { $('von').value = jetzt(); fehlerWeg('von'); aktualisieren(); };
+  $('lauf-ende').onclick = function () {
+    $('bis').value = jetzt(); fehlerWeg('bis'); aktualisieren();
+    var ziel = $('speichern');
+    if (S.art === 'Organisation' && !S.taet.length && !$('taet-frei').value.trim()) ziel = $('taet-karte');
+    else if (S.art === 'Event' && !$('kunde').value) ziel = $('kunde');
+    else if (S.art === 'Event' && !$('raum-feld').hidden && !S.raum) ziel = $('raum-feld');
+    else if (dauerMin() < 0) ziel = $('mitternacht');
+    ziel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+
+  var feldZuFehler = { datum: 'datum', 'kunde-neu': 'kunde', 'taet-frei': 'taet', von: 'von', bis: 'bis', 'ueber-mitternacht': 'bis' };
+  ['datum', 'kunde-neu', 'taet-frei', 'von', 'bis', 'notiz', 'ueber-mitternacht'].forEach(function (id) {
+    var weg = function () { if (feldZuFehler[id]) fehlerWeg(feldZuFehler[id]); if (id === 'bis' || id === 'ueber-mitternacht') fehlerWeg('von'); aktualisieren(); };
+    $(id).addEventListener('input', weg);
+    $(id).addEventListener('change', weg);
+  });
+
+  // ---------- Live-Anzeige
+  function dauerMin() {
+    var v = minuten($('von').value), b = minuten($('bis').value);
+    if (v === null || b === null) return null;
+    if (b <= v) return $('ueber-mitternacht').checked ? b + 1440 - v : -1;
+    return b - v;
+  }
+
+  function aktualisieren() {
+    var d = dauerMin(), el = $('dauer');
+    el.className = d !== null && d < 0 ? 'leise' : '';
+    el.textContent = d === null ? '–' : d < 0 ? 'Haken setzen oder Zeit prüfen' : dauerText(d);
+    var v = minuten($('von').value), b = minuten($('bis').value);
+    var ueber = v !== null && b !== null && b <= v;
+    $('mitternacht').hidden = !ueber;
+    $('datum-hilfe').hidden = !ueber;
+
+    // Laufender Block: Beginn gemerkt, Ende fehlt
+    var laeuft = !!$('von').value && !$('bis').value;
+    $('lauf').hidden = !laeuft;
+    if (laeuft) {
+      var tag = $('datum').value && $('datum').value !== heuteIso(0) ? datumText($('datum').value) + ' ' : '';
+      $('lauf-text').textContent = 'Läuft seit ' + tag + $('von').value + ' · ' + S.art;
+    }
+    $('merken').hidden = !(S.art === 'Organisation' && !$('von').value && !$('bis').value);
+
+    var tz = $('datum').value ? tageZurueck($('datum').value) : 0;
+    $('nachtrag').hidden = !(tz > (S.daten.nachtragTage || 7));
+    $('nachtrag').textContent = 'Dieser Tag liegt ' + tz + ' Tage zurück. Bitte Stunden möglichst innerhalb einer Woche eintragen.';
+    entwurfSichern();
+  }
+
+  // ---------- Fehler am Feld
+  function markierte(f) {
+    if (f === 'datum') return [$('datum')];
+    if (f === 'kunde') return [$('kunde').value === '__neu' ? $('kunde-neu') : $('kunde')];
+    if (f === 'raum') return Array.prototype.slice.call(document.querySelectorAll('#raeume .kachel'));
+    if (f === 'taet') return [$('taet-frei')];
+    if (f === 'von' || f === 'bis') return [$(f)];
+    return [];
+  }
+  function fehlerAn(f, text) {
+    var box = $('f-' + f);
+    if (!box) { fehlerOben([text]); return; }
+    box.textContent = text; box.hidden = false;
+    markierte(f).forEach(function (el) { el.classList.add('falsch'); el.setAttribute('aria-invalid', 'true'); });
+  }
+  function fehlerWeg(f) {
+    var box = $('f-' + f); if (!box || box.hidden) return;
+    box.hidden = true;
+    var els = f === 'kunde' ? [$('kunde'), $('kunde-neu')] : markierte(f);
+    els.forEach(function (el) { el.classList.remove('falsch'); el.removeAttribute('aria-invalid'); });
+  }
+  function alleFehlerWeg() { ['datum', 'kunde', 'raum', 'taet', 'von', 'bis'].forEach(fehlerWeg); fehlerOben([]); }
+  function fehlerOben(liste) {
+    var box = $('fehler');
+    box.innerHTML = '';
+    liste.forEach(function (t) { var p = document.createElement('div'); p.textContent = t; box.appendChild(p); });
+    box.hidden = !liste.length;
+  }
+  function zumErstenFehler(f) {
+    var ziel;
+    if (f === 'raum') ziel = document.querySelector('#raeume .kachel');
+    else if (f === 'taet') ziel = document.querySelector('#taetigkeiten .chip') || $('taet-frei');
+    else ziel = markierte(f)[0];
+    if (!ziel) ziel = $('fehler');
+    try { ziel.focus({ preventScroll: true }); } catch (e) { ziel.focus(); }
+    ziel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  /** Prüft das Formular. Ergebnis: Liste von {feld, text} in der Reihenfolge der Felder. */
+  function pruefen(w) {
+    var f = [];
+    if (!w.datum) f.push({ feld: 'datum', text: 'Bitte das Datum angeben.' });
+    else if (w.datum > heuteIso(0)) f.push({ feld: 'datum', text: 'Das Datum liegt in der Zukunft.' });
+    if (w.art === 'Event') {
+      if (!w.kunde) f.push({ feld: 'kunde', text: 'Bitte den Kunden wählen.' });
+      else if (w.kunde === '__neu' && !w.kundeNeu) f.push({ feld: 'kunde', text: 'Bitte den Namen des Kunden eintragen.' });
+      if (!$('raum-feld').hidden && !w.raum) f.push({ feld: 'raum', text: 'Bitte den Raum wählen.' });
+    }
+    var v = minuten(w.von), b = minuten(w.bis);
+    if (v === null) f.push({ feld: 'von', text: 'Bitte die Uhrzeit angeben.' });
+    if (b === null) f.push({ feld: 'bis', text: 'Bitte die Uhrzeit angeben.' });
+    if (v !== null && b !== null) {
+      var d = dauerMin();
+      if (d < 0) f.push({ feld: 'bis', text: 'Ende liegt vor dem Beginn. Haken bei Mitternacht setzen oder Zeit prüfen.' });
+      else if (d > (S.daten.maxStunden || 14) * 60) f.push({ feld: 'bis', text: 'Mehr als ' + (S.daten.maxStunden || 14) + ' Stunden am Stück? Bitte prüfen.' });
+    }
+    if (w.art === 'Organisation' && !w.taet.length && !w.taetFrei) f.push({ feld: 'taet', text: 'Bitte antippen oder kurz beschreiben, was du gemacht hast.' });
+    return f;
+  }
+
+  // ---------- Speichern
+  function sendeKnopf(nochmal) {
+    $('speichern').disabled = false;
+    $('speichern').textContent = nochmal ? 'Nochmal senden' : 'Speichern';
+  }
+
+  $('formular').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (S.sendet) return;
+    var w = werte();
+    alleFehlerWeg();
+    var f = pruefen(w);
+    if (f.length) {
+      f.forEach(function (x) { fehlerAn(x.feld, x.text); });
+      if (f.some(function (x) { return x.feld === 'raum'; })) raeumeZeichnen();
+      zumErstenFehler(f[0].feld);
+      return;
+    }
+    var nutzlast = {
+      id: w.id, code: lesen(K.code, ''), mitarbeiter: w.person, art: w.art, datum: w.datum,
+      kunde: w.kunde === '__neu' ? w.kundeNeu : w.kunde, kundeNeu: w.kunde === '__neu', raum: w.raum,
+      taetigkeiten: w.taet, taetFrei: w.taetFrei, von: w.von, bis: w.bis, ueberMitternacht: w.ueberMitternacht, notiz: w.notiz
+    };
+    S.sendet = true; $('speichern').disabled = true; $('speichern').textContent = 'Speichert …';
+    server()
+      .withSuccessHandler(function (r) {
+        S.sendet = false;
+        if (r && r.ok === false) {
+          // Prüffehler vom Server: am Feld zeigen
+          sendeKnopf(false);
+          var feld = $('f-' + r.feld) ? r.feld : 'allgemein';
+          if (feld === 'allgemein') { fehlerOben([r.fehler]); $('fehler').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+          else { fehlerAn(feld, r.fehler); if (feld === 'raum') raeumeZeichnen(); zumErstenFehler(feld); }
+          return;
+        }
+        sendeKnopf(false);
+        var eintrag = { id: w.id, person: w.person, datum: w.datum, von: w.von, bis: w.bis, min: dauerMin(), art: w.art,
+          was: w.art === 'Event' ? nutzlast.kunde + (w.raum ? ' · ' + w.raum : '') : (w.taet.concat(w.taetFrei ? [w.taetFrei] : [])).join(', ') };
+        var v = lesen(K.verlauf, []); if (!Array.isArray(v)) v = [];
+        v = v.filter(function (x) { return x.id !== w.id; }); v.unshift(eintrag); schreiben(K.verlauf, v.slice(0, 60));
+        // Vorlage für „Noch einen Eintrag“: Datum, Art, Kunde und Raum bleiben
+        S.vorlage = { person: w.person, art: w.art, datum: w.datum, kunde: w.kunde, kundeNeu: w.kundeNeu, raum: w.raum };
+        loeschen(K.entwurf);
+        fertigZeigen(eintrag);
+      })
+      .withFailureHandler(function (err) {
+        // Kein Prüffehler, sondern Netz oder Google: Angaben bleiben als Entwurf auf dem Handy
+        S.sendet = false;
+        entwurfSichern();
+        sendeKnopf(true);
+        fehlerOben([err && err.server
+          ? 'Das hat nicht geklappt (' + err.message + '). Deine Angaben sind auf dem Handy gemerkt. Tipp auf „Nochmal senden“ oder sag Daniel Bescheid.'
+          : 'Keine Verbindung. Deine Angaben sind auf dem Handy gemerkt. Tipp auf „Nochmal senden“, sobald du Netz hast.']);
+        $('fehler').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (window.console) console.warn(err);
+      })
+      .speichern(nutzlast);
+  });
+
+  function fertigZeigen(e) {
+    var dl = $('fertig-daten'); dl.innerHTML = '';
+    [['Datum', datumText(e.datum)], ['Zeit', spanne(e)], ['Dauer', dauerText(e.min)], [e.art === 'Event' ? 'Event' : 'Organisation', e.was]]
+      .forEach(function (p) {
+        var dt = document.createElement('dt'); dt.textContent = p[0];
+        var dd = document.createElement('dd'); dd.textContent = p[1];
+        dl.appendChild(dt); dl.appendChild(dd);
+      });
+    zeige('fertig');
+  }
+  $('noch-einer').onclick = function () {
+    var v = S.vorlage || { art: S.art };
+    v.id = neueId(); v.zeit = Date.now(); v.angefangen = 0;
+    schreiben(K.entwurf, v);
+    formularZeigen();
+  };
+
+  function verlaufZeichnen() {
+    if (!S.person) return false;
+    var v = lesen(K.verlauf, []); if (!Array.isArray(v)) return false;
+    v = v.filter(function (x) { return x.person === S.person.name; });
+    if (!v.length) return false;
+    v.sort(function (a, b) { return a.datum === b.datum ? (a.von < b.von ? 1 : -1) : (a.datum < b.datum ? 1 : -1); });
+    var monat = heuteIso(0).slice(0, 7);
+    var summe = v.filter(function (x) { return x.datum.slice(0, 7) === monat; }).reduce(function (s, x) { return s + (x.min || 0); }, 0);
+    var mn = new Date().toLocaleDateString('de-DE', { month: 'long' });
+    $('verlauf-monat').textContent = mn.charAt(0).toUpperCase() + mn.slice(1) + ' bisher';
+    $('verlauf-summe').textContent = dauerText(summe);
+    var ul = $('verlauf-liste'); ul.innerHTML = '';
+    v.slice(0, 8).forEach(function (x) {
+      var li = document.createElement('li');
+      var l = document.createElement('div'); l.style.minWidth = '0';
+      var a = document.createElement('div'); a.className = 'wann'; a.textContent = datumText(x.datum) + '  ' + spanne(x);
+      var b = document.createElement('div'); b.className = 'was'; b.textContent = x.was;
+      l.appendChild(a); l.appendChild(b);
+      var r = document.createElement('div'); r.className = 'std'; r.textContent = dauerText(x.min || 0);
+      li.appendChild(l); li.appendChild(r); ul.appendChild(li);
+    });
+    return true;
+  }
+
+  starten();
+})();
+</script>
+</body>
+</html>
