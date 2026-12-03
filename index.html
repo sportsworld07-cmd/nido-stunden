@@ -380,7 +380,7 @@ input.pin{font-size:32px;font-weight:300;letter-spacing:.5em;text-align:center;p
       </fieldset>
     </div>
 
-    <div class="karte">
+    <div class="karte" id="notiz-karte">
       <div class="feld">
         <label class="frage" for="notiz">Was lief besonders gut oder schlecht? <span class="opt">(optional)</span></label>
         <textarea id="notiz" rows="3" placeholder="Zum Beispiel: Catering kam 20 Minuten später."></textarea>
@@ -827,6 +827,8 @@ input.pin{font-size:32px;font-weight:300;letter-spacing:.5em;text-align:center;p
     $('event-felder').hidden = art !== 'Welcoming';
     // Bei Welcoming ist die Tätigkeit immer Welcoming: kein Feld (Daniel, 03.12.2026)
     $('taet-karte').hidden = art === 'Welcoming';
+    // Bei Organisation keine Frage „Was lief gut oder schlecht?“ (Daniel, 03.12.2026)
+    $('notiz-karte').hidden = art !== 'Welcoming';
     $('taet-titel').textContent = 'Was hast du gemacht?';
     $('taet-hilfe').textContent = 'Mehrere kleine Aufgaben am Stück? Ein Eintrag für den ganzen Block reicht. Tipp alles an, was in der Zeit anfiel.';
     $('taet-hilfe').hidden = false;
@@ -1018,7 +1020,7 @@ input.pin{font-size:32px;font-weight:300;letter-spacing:.5em;text-align:center;p
     var nutzlast = {
       id: w.id, code: lesen(K.code, ''), pin: pinVon(w.person), mitarbeiter: w.person, art: w.art, datum: w.datum,
       kunde: w.kunde === '__neu' ? w.kundeNeu : w.kunde, kundeNeu: w.kunde === '__neu', raum: w.raum,
-      taetigkeiten: w.taet, taetFrei: w.taetFrei, von: w.von, bis: w.bis, ueberMitternacht: w.ueberMitternacht, notiz: w.notiz
+      taetigkeiten: w.taet, taetFrei: w.taetFrei, von: w.von, bis: w.bis, ueberMitternacht: w.ueberMitternacht, notiz: w.art === 'Welcoming' ? w.notiz : ''
     };
     S.sendet = true; $('speichern').disabled = true; $('speichern').textContent = 'Speichert …';
     clearTimeout(S.langsamUhr);
